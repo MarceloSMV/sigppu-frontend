@@ -1,0 +1,36 @@
+<div class="registrarse">
+  <h1>Registro de estudiante</h1>
+  <p class="registrarse__ayuda">Solo estudiantes de Ingenieria de Sistemas (UNTELS). Los datos (nombres, ciclo, creditos) se obtienen de la universidad.</p>
+
+  <form [formGroup]="formulario" (ngSubmit)="registrar()">
+    <label>
+      Codigo de estudiante (ej. 2223010001)
+      <input type="text" formControlName="codigo" autocomplete="username" />
+    </label>
+
+    <label>
+      Contrasena (minimo 8 caracteres)
+      <input type="password" formControlName="contrasena" autocomplete="new-password" />
+    </label>
+
+    <label>
+      Confirmar contrasena
+      <input type="password" formControlName="confirmarContrasena" autocomplete="new-password" />
+    </label>
+
+    @if (mensajeError()) {
+      <p class="registrarse__error">{{ mensajeError() }}</p>
+    }
+    @if (mensajeExito()) {
+      <p class="registrarse__exito">{{ mensajeExito() }}</p>
+    }
+
+    <button type="submit" [disabled]="formulario.invalid || enviando()">
+      {{ enviando() ? 'Registrando...' : 'Registrarse' }}
+    </button>
+  </form>
+
+  <p class="registrarse__volver">
+    <a href="/login" (click)="irAlLogin()">Volver al inicio de sesion</a>
+  </p>
+</div>

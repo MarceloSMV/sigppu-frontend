@@ -1,0 +1,94 @@
+<section class="bandeja">
+  <h1>Bandeja del Docente</h1>
+  <p>Bienvenido(a), {{ sesion.usuario()?.nombres }}.</p>
+
+  @if (error()) {
+    <p class="bandeja__error">{{ error() }}</p>
+  }
+  @if (mensaje()) {
+    <p class="bandeja__mensaje">{{ mensaje() }}</p>
+  }
+
+  <h3>Expedientes asignados</h3>
+  <div class="bandeja__lista">
+    @for (expediente of expedientes(); track expediente.id) {
+      <div class="bandeja__fila">
+        <span>{{ expediente.empresaNombre }} - {{ expediente.estado }}</span>
+        <button type="button" (click)="seleccionar(expediente)">Ver</button>
+      </div>
+    }
+  </div>
+
+  @if (seleccionado()) {
+    <div class="bandeja__panel">
+      <h2>{{ seleccionado()!.empresaNombre }}</h2>
+      <p>Estado: <span class="bandeja__estado">{{ seleccionado()!.estado }}</span></p>
+
+      @if (seleccionado()!.estado === 'Asignado') {
+        <h3>Informe de evaluacion por puntos</h3>
+        <table class="bandeja__tabla">
+          <thead>
+            <tr>
+              <th>Punto de la estructura</th>
+              <th>Resultado</th>
+              <th>Item observado</th>
+              <th>Justificacion</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (fila of filas(); track fila.punto.id) {
+              <tr>
+                <td>{{ fila.punto.codigo }} - {{ fila.punto.titulo }}</td>
+                <td>
+                  <select (change)="cambiarResultado(fila, $any($event.target).value)">
+                    <option value="Correcto" [selected]="fila.resultado === 'Correcto'">Correcto</option>
+                    <option value="Observado" [selected]="fila.resultado === 'Observado'">Observado</option>
+                  </select>
+                </td>
+                <td>
+                  @if (fila.resultado === 'Observado') {
+                    <select (change)="cambiarItem(fila, $any($event.target).value)">
+                      <option value="">Seleccione...</option>
+                      @for (item of bancoObservaciones(); track item.id) {
+                        <option [value]="item.id">{{ item.descripcion }}</option>
+                      }
+                    </select>
+                  }
+                </td>
+                <td>
+                  @if (fila.resultado === 'Observado') {
+                    <input type="text" (input)="cambiarJustificacion(fila, $any($event.target).value)" />
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <div class="bandeja__acciones">
+          <button type="button" (click)="emitirEvaluacion()">Emitir informe de evaluacion</button>
+        </div>
+      }
+
+      <h3>Historial</h3>
+      <table class="bandeja__tabla">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Accion</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of historial(); track item.fechaHora) {
+            <tr>
+              <td>{{ item.fechaHora | date: 'short' }}</td>
+              <td>{{ item.accion }}</td>
+              <td>{{ item.estadoNuevo }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

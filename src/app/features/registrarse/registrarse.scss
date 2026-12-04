@@ -1,0 +1,77 @@
+.registrarse {
+  max-width: 400px;
+  margin: 40px auto;
+
+  h1 {
+    font-size: var(--font-size-h4);
+  }
+
+  &__ayuda {
+    font-size: var(--font-size-small);
+    color: var(--color-text-muted);
+    margin-bottom: 16px;
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: var(--font-size-small);
+  }
+
+  input {
+    padding: 8px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-flat);
+
+    &:read-only {
+      background-color: var(--color-bg-muted);
+      color: var(--color-text-muted);
+    }
+  }
+
+  button {
+    padding: 8px 15px;
+    background-color: var(--color-primary);
+    color: #ffffff;
+    border: none;
+    border-radius: var(--radius-flat);
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+
+  &__error {
+    color: var(--color-danger-text);
+    font-size: var(--font-size-small);
+  }
+
+  &__exito {
+    color: var(--color-success-text);
+    font-size: var(--font-size-small);
+  }
+
+  &__volver {
+    margin-top: 16px;
+    text-align: center;
+    font-size: var(--font-size-small);
+
+    a {
+      color: var(--color-primary);
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+}

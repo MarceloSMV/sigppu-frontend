@@ -1,0 +1,54 @@
+<div class="recuperar">
+  @if (!esConfirmacion()) {
+    <h1>Recuperar contrasena</h1>
+    <p class="recuperar__ayuda">Ingresa tu correo institucional para recibir un enlace de recuperacion.</p>
+
+    <form [formGroup]="formularioSolicitar" (ngSubmit)="solicitar()">
+      <label>
+        Correo institucional
+        <input type="email" formControlName="correo" autocomplete="email" />
+      </label>
+
+      @if (mensajeError()) {
+        <p class="recuperar__error">{{ mensajeError() }}</p>
+      }
+      @if (mensajeExito()) {
+        <p class="recuperar__exito">{{ mensajeExito() }}</p>
+      }
+
+      <button type="submit" [disabled]="formularioSolicitar.invalid || enviando()">
+        {{ enviando() ? 'Enviando...' : 'Enviar enlace' }}
+      </button>
+    </form>
+  } @else {
+    <h1>Nueva contrasena</h1>
+    <p class="recuperar__ayuda">El enlace expira en 5 minutos. Ingresa tu nueva contrasena.</p>
+
+    <form [formGroup]="formularioConfirmar" (ngSubmit)="confirmar()">
+      <label>
+        Nueva contrasena (minimo 8 caracteres)
+        <input type="password" formControlName="nuevaContrasena" autocomplete="new-password" />
+      </label>
+
+      <label>
+        Confirmar contrasena
+        <input type="password" formControlName="confirmarContrasena" autocomplete="new-password" />
+      </label>
+
+      @if (mensajeError()) {
+        <p class="recuperar__error">{{ mensajeError() }}</p>
+      }
+      @if (mensajeExito()) {
+        <p class="recuperar__exito">{{ mensajeExito() }}</p>
+      }
+
+      <button type="submit" [disabled]="formularioConfirmar.invalid || enviando()">
+        {{ enviando() ? 'Actualizando...' : 'Actualizar contrasena' }}
+      </button>
+    </form>
+  }
+
+  <p class="recuperar__volver">
+    <a href="/login" (click)="irAlLogin()">Volver al inicio de sesion</a>
+  </p>
+</div>

@@ -1,0 +1,104 @@
+<section class="bandeja">
+  <h1>Bandeja de Secretaria</h1>
+  <p>Bienvenido(a), {{ sesion.usuario()?.nombres }}.</p>
+
+  @if (error()) {
+    <p class="bandeja__error">{{ error() }}</p>
+  }
+  @if (mensaje()) {
+    <p class="bandeja__mensaje">{{ mensaje() }}</p>
+  }
+
+  <h3>Reportes por estado</h3>
+  <table class="bandeja__tabla">
+    <thead>
+      <tr>
+        <th>Estado</th>
+        <th>Cantidad</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (reporte of reportes(); track reporte.estado) {
+        <tr>
+          <td>{{ reporte.estado }}</td>
+          <td>{{ reporte.cantidad }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <h3>Expedientes</h3>
+  <div class="bandeja__lista">
+    @for (expediente of expedientes(); track expediente.id) {
+      <div class="bandeja__fila">
+        <span>{{ expediente.empresaNombre }} - {{ expediente.estado }}</span>
+        <button type="button" (click)="seleccionar(expediente)">Ver</button>
+      </div>
+    }
+  </div>
+
+  @if (seleccionado()) {
+    <div class="bandeja__panel">
+      <h2>{{ seleccionado()!.empresaNombre }}</h2>
+      <p>Estado: <span class="bandeja__estado">{{ seleccionado()!.estado }}</span></p>
+
+      @switch (seleccionado()!.estado) {
+        @case ('Presentado') {
+          <div class="bandeja__acciones">
+            <button type="button" (click)="recepcionar()">Recepcionar</button>
+          </div>
+          <label>
+            Motivo de devolucion (si esta incompleto)
+            <textarea (input)="motivoDevolucion.set($any($event.target).value)"></textarea>
+          </label>
+          <div class="bandeja__acciones">
+            <button type="button" (click)="devolverPorIncompleto()">Devolver al estudiante</button>
+          </div>
+        }
+        @case ('Recibido') {
+          <label>
+            Referencia documental (opcional)
+            <input type="text" (input)="referenciaDocumental.set($any($event.target).value)" />
+          </label>
+          <div class="bandeja__acciones">
+            <button type="button" (click)="derivar()">Derivar al presidente de comision</button>
+          </div>
+        }
+        @case ('Observado') {
+          <label>
+            Plazo de subsanacion en dias habiles (opcional, se usa el parametro configurado por defecto)
+            <input type="number" min="1" (input)="plazoDiasHabiles.set($any($event.target).valueAsNumber || null)" />
+          </label>
+          <div class="bandeja__acciones">
+            <button type="button" (click)="registrarDevolucion()">Notificar devolucion al estudiante</button>
+          </div>
+        }
+        @case ('Aprobado') {
+          <div class="bandeja__acciones">
+            <button type="button" (click)="emitirConstancia()">Emitir constancia</button>
+          </div>
+        }
+      }
+
+      <h3>Historial</h3>
+      <table class="bandeja__tabla">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Accion</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of historial(); track item.fechaHora) {
+            <tr>
+              <td>{{ item.fechaHora | date: 'short' }}</td>
+              <td>{{ item.accion }}</td>
+              <td>{{ item.estadoNuevo }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

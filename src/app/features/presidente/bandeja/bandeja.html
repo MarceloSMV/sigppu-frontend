@@ -1,0 +1,112 @@
+<section class="bandeja">
+  <h1>Bandeja del Presidente de comision</h1>
+  <p>Bienvenido(a), {{ sesion.usuario()?.nombres }}.</p>
+
+  @if (error()) {
+    <p class="bandeja__error">{{ error() }}</p>
+  }
+  @if (mensaje()) {
+    <p class="bandeja__mensaje">{{ mensaje() }}</p>
+  }
+
+  <h3>Reportes por estado</h3>
+  <table class="bandeja__tabla">
+    <thead>
+      <tr>
+        <th>Estado</th>
+        <th>Cantidad</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (reporte of reportes(); track reporte.estado) {
+        <tr>
+          <td>{{ reporte.estado }}</td>
+          <td>{{ reporte.cantidad }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <h3>Expedientes</h3>
+  <div class="bandeja__lista">
+    @for (expediente of expedientes(); track expediente.id) {
+      <div class="bandeja__fila">
+        <span>{{ expediente.empresaNombre }} - {{ expediente.estado }}</span>
+        <button type="button" (click)="seleccionar(expediente)">Ver</button>
+      </div>
+    }
+  </div>
+
+  @if (seleccionado()) {
+    <div class="bandeja__panel">
+      <h2>{{ seleccionado()!.empresaNombre }}</h2>
+      <p>Estado: <span class="bandeja__estado">{{ seleccionado()!.estado }}</span></p>
+
+      @switch (seleccionado()!.estado) {
+        @case ('Derivado') {
+          <label>
+            Docente a asignar (id) - carga actual entre parentesis
+            <select (change)="docenteElegido.set($any($event.target).value)">
+              <option value="">Seleccione...</option>
+              @for (carga of cargaDocentes(); track carga.docenteId) {
+                <option [value]="carga.docenteId" [selected]="carga.docenteId === docenteElegido()">
+                  {{ carga.docenteId }} ({{ carga.expedientesActivos }} activos)
+                </option>
+              }
+            </select>
+          </label>
+          <div class="bandeja__acciones">
+            <button type="button" (click)="asignar()">Asignar docente</button>
+          </div>
+        }
+        @case ('EnVerificacionPresidente') {
+          <label>
+            <input type="checkbox" [checked]="conforme()" (change)="conforme.set($any($event.target).checked)" />
+            El informe de evaluacion es conforme
+          </label>
+
+          @if (!conforme()) {
+            <label>
+              Motivo de la no conformidad (regresa al docente)
+              <textarea (input)="motivoNoConforme.set($any($event.target).value)"></textarea>
+            </label>
+          } @else {
+            <label>
+              Docente cofirmante (solo si el resultado del docente fue Correcto, doble firma RN-14)
+              <select (change)="docenteCofirmante.set($any($event.target).value)">
+                <option value="">Sin cofirmante</option>
+                @for (carga of cargaDocentes(); track carga.docenteId) {
+                  <option [value]="carga.docenteId">{{ carga.docenteId }}</option>
+                }
+              </select>
+            </label>
+          }
+
+          <div class="bandeja__acciones">
+            <button type="button" (click)="verificarEvaluacion()">Registrar verificacion</button>
+          </div>
+        }
+      }
+
+      <h3>Historial</h3>
+      <table class="bandeja__tabla">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Accion</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of historial(); track item.fechaHora) {
+            <tr>
+              <td>{{ item.fechaHora | date: 'short' }}</td>
+              <td>{{ item.accion }}</td>
+              <td>{{ item.estadoNuevo }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

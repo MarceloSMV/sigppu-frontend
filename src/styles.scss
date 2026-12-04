@@ -1,0 +1,13 @@
+@use "styles/tokens";
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-base);
+  color: var(--color-text-base);
+  background-color: var(--color-bg-content);
+}

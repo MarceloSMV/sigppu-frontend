@@ -1,0 +1,28 @@
+<div class="login">
+  <h1>Iniciar sesion</h1>
+
+  <form [formGroup]="formulario" (ngSubmit)="iniciarSesion()">
+    <label>
+      Codigo
+      <input type="text" formControlName="codigo" autocomplete="username" />
+    </label>
+
+    <label>
+      Contrasena
+      <input type="password" formControlName="contrasena" autocomplete="current-password" />
+    </label>
+
+    @if (mensajeError()) {
+      <p class="login__error">{{ mensajeError() }}</p>
+    }
+
+    <button type="submit" [disabled]="formulario.invalid || enviando()">
+      {{ enviando() ? 'Ingresando...' : 'Ingresar' }}
+    </button>
+  </form>
+
+  <div class="login__enlaces">
+    <a href="/registrarse">Registrarse</a>
+    <a href="/recuperar">Olvide mi contrasena</a>
+  </div>
+</div>

@@ -1,0 +1,24 @@
+<header class="cabecera">
+  <span class="cabecera__titulo">SIGPPU</span>
+  @if (sesion.usuario(); as usuario) {
+    <span class="cabecera__usuario">
+      {{ usuario.nombres }} ({{ usuario.rol }})
+      <button type="button" (click)="cerrarSesion()">Cerrar sesion</button>
+    </span>
+  }
+</header>
+
+<div class="cuerpo">
+  <nav class="barra-lateral">
+    <div class="barra-lateral__encabezado">MENU DE NAVEGACION</div>
+    <ul class="barra-lateral__lista">
+      @if (sesion.usuario(); as usuario) {
+        <li><a [routerLink]="sesion.rutaDeInicioPorRol(usuario.rol)" routerLinkActive="activo">Inicio</a></li>
+      }
+    </ul>
+  </nav>
+
+  <main class="contenido">
+    <router-outlet />
+  </main>
+</div>

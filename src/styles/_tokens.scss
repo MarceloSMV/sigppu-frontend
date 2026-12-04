@@ -1,0 +1,40 @@
+// Tokens extraidos de docs/ESTILO_UNIVERSIDAD.md (Portal Alumno UNTELS).
+// R2: colores de marca (seccion 1.1), estados Bootstrap 2 (seccion 1.6),
+// tipografia y tamanos (secciones 2 y 3), layout plano (seccion 4).
+:root {
+  --color-primary: #004a98;
+  --color-primary-dark: #030388;
+  --color-accent: #ffb222;
+  --color-text-on-primary: #a2a2fc;
+
+  --color-bg-content: #ffffff;
+  --color-text-base: #000000;
+  --color-text-muted: #666666;
+  --color-border: #dddddd;
+  --color-breadcrumb-bg: #eeeeee;
+  --color-link: #0d638f;
+
+  --color-success-text: #468847;
+  --color-success-bg: #dff0d8;
+  --color-success-border: #d6e9c6;
+  --color-danger-text: #b94a48;
+  --color-danger-bg: #f2dede;
+  --color-danger-border: #eed3d7;
+  --color-info-text: #3a87ad;
+  --color-info-bg: #d9edf7;
+  --color-info-border: #bce8f1;
+  --color-warning-bg: #fcf8e3;
+  --color-warning-border: #fbeed5;
+
+  --font-family-base: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-size-base: 13px;
+  --font-size-h1: 30px;
+  --font-size-h4: 18px;
+  --font-size-table-head: 14px;
+  --font-size-small: 12px;
+
+  --sidebar-width: 225px;
+  --radius-flat: 0px;
+  --radius-pill: 12px;
+  --radius-circle: 50%;
+}

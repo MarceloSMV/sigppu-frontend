@@ -1,0 +1,20 @@
+import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
+
+import { routes } from './app.routes';
+import { AuthPuerto } from './core/auth/auth.puerto';
+import { AuthHttp } from './core/auth/auth.http';
+import { jwtInterceptor } from './core/auth/jwt.interceptor';
+import { TramitePuerto } from './core/tramite/tramite.puerto';
+import { TramiteHttp } from './core/tramite/tramite.http';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideRouter(routes),
+    provideHttpClient(withInterceptors([jwtInterceptor])),
+    { provide: AuthPuerto, useClass: AuthHttp },
+    { provide: TramitePuerto, useClass: TramiteHttp },
+  ],
+};

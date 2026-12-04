@@ -1,0 +1,129 @@
+<section class="bandeja">
+  <h1>Bandeja del estudiante</h1>
+  <p>Bienvenido(a), {{ sesion.usuario()?.nombres }}.</p>
+
+  @if (error()) {
+    <p class="bandeja__error">{{ error() }}</p>
+  }
+  @if (mensaje()) {
+    <p class="bandeja__mensaje">{{ mensaje() }}</p>
+  }
+
+  @if (cargando()) {
+    <p>Cargando...</p>
+  } @else if (!expediente()) {
+    <div class="bandeja__panel">
+      <h2>Registrar expediente de practica</h2>
+      <form [formGroup]="formularioRegistro" (ngSubmit)="registrar()">
+        <label>
+          Nombre de la empresa
+          <input type="text" formControlName="empresaNombre" />
+        </label>
+        <label>
+          RUC de la empresa (opcional)
+          <input type="text" formControlName="empresaRuc" />
+        </label>
+        <label>
+          Inicio de la practica
+          <input type="date" formControlName="practicaInicio" />
+        </label>
+        <label>
+          Fin de la practica (opcional)
+          <input type="date" formControlName="practicaFin" />
+        </label>
+        <button type="submit" [disabled]="formularioRegistro.invalid">Registrar</button>
+      </form>
+    </div>
+  } @else {
+    <div class="bandeja__panel">
+      <h2>{{ expediente()!.empresaNombre }}</h2>
+      <p>
+        Estado: <span class="bandeja__estado">{{ expediente()!.estado }}</span>
+        @if (expediente()!.esReiterativo) {
+          <span class="bandeja__etiqueta">Reiterativo</span>
+        }
+      </p>
+
+      <h3>Documentos requeridos</h3>
+      <table class="bandeja__tabla">
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Archivo</th>
+            <th>Tamano (KB)</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (documento of expediente()!.documentos; track documento.id) {
+            <tr>
+              <td>{{ documento.tipo }}</td>
+              <td>{{ documento.nombreOriginal }}</td>
+              <td>{{ documento.tamanoBytes / 1024 | number: '1.0-0' }}</td>
+              <td>
+                @if (expediente()!.estado === 'Borrador') {
+                  <button type="button" (click)="retirarDocumento(documento)">Retirar</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      @if (expediente()!.estado === 'Borrador') {
+        <div class="bandeja__adjuntar">
+          <label>
+            Tipo de documento a adjuntar
+            <select (change)="seleccionarTipoDocumento($any($event.target).value)">
+              <option value="">Seleccione...</option>
+              @for (tipo of requisitos(); track tipo) {
+                <option [value]="tipo">{{ tipo }}</option>
+              }
+            </select>
+          </label>
+          <input type="file" (change)="adjuntarDocumento($event)" />
+        </div>
+
+        <h3>Informe de practicas</h3>
+        <p>Versiones presentadas: {{ expediente()!.versionesInforme }}</p>
+        <label>
+          Adjuntar informe (.docx)
+          <input type="file" accept=".docx" (change)="adjuntarVersion($event)" />
+        </label>
+
+        <div class="bandeja__acciones">
+          <button type="button" (click)="enviar()">Enviar a Secretaria</button>
+        </div>
+      }
+
+      @if (expediente()!.estado === 'Observado') {
+        <h3>Version corregida</h3>
+        <p>El informe fue observado. Suba la version corregida (.docx).</p>
+        <label>
+          Adjuntar version corregida
+          <input type="file" accept=".docx" (change)="presentarVersionCorregida($event)" />
+        </label>
+      }
+
+      <h3>Historial</h3>
+      <table class="bandeja__tabla">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Accion</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of historial(); track item.fechaHora) {
+            <tr>
+              <td>{{ item.fechaHora | date: 'short' }}</td>
+              <td>{{ item.accion }}</td>
+              <td>{{ item.estadoNuevo }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
