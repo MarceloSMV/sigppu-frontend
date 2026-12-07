@@ -3,17 +3,27 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { TramitePuerto } from './tramite.puerto';
 import {
+  BorradorEvaluacion,
+  PuntoBorrador,
+  InformeEvaluacion,
   AsignacionPropuesta,
   CargaDocente,
   ExpedienteDetalle,
   ExpedienteResumen,
   HistorialItem,
-  ItemBanco,
+  Prerrevision,
   PuntoGuia,
-  RegistrarExpedientePeticion,
+  RequisitosTramite,
   Reporte,
   ResultadoPuntoPeticion,
+  SugerenciaPunto,
   TipoDocumento,
+  AreaCatalogo,
+  AreaEspecializacion,
+  ClasificacionInforme,
+  CodigoFirmaEnviado,
+  DocenteComision,
+  SugerenciaDocentes,
 } from './modelos';
 
 @Injectable()
@@ -22,12 +32,12 @@ export class TramiteHttp extends TramitePuerto {
     super();
   }
 
-  override requisitos(): Observable<TipoDocumento[]> {
-    return this.http.get<TipoDocumento[]>('/api/requisitos');
+  override requisitos(): Observable<RequisitosTramite> {
+    return this.http.get<RequisitosTramite>('/api/requisitos');
   }
 
-  override registrar(peticion: RegistrarExpedientePeticion): Observable<{ id: string }> {
-    return this.http.post<{ id: string }>('/api/expedientes', peticion);
+  override registrar(): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>('/api/expedientes', null);
   }
 
   override listar(): Observable<ExpedienteResumen[]> {
@@ -58,8 +68,49 @@ export class TramiteHttp extends TramitePuerto {
     return this.http.post<void>(`/api/expedientes/${id}/envio`, {});
   }
 
+  override verDocumento(id: string, documentoId: string): Observable<Blob> {
+    return this.http.get(`/api/expedientes/${id}/documentos/${documentoId}/archivo`, { responseType: 'blob' });
+  }
+
+  override verInforme(id: string): Observable<Blob> {
+    return this.http.get(`/api/expedientes/${id}/informe/archivo`, { responseType: 'blob' });
+  }
+
+  override evaluaciones(id: string): Observable<InformeEvaluacion[]> {
+    return this.http.get<InformeEvaluacion[]>(`/api/expedientes/${id}/evaluaciones`);
+  }
+
+  override borradorEvaluacion(id: string): Observable<BorradorEvaluacion | null> {
+    return this.http.get<BorradorEvaluacion | null>(`/api/expedientes/${id}/evaluaciones/borrador`);
+  }
+
+  override guardarBorradorEvaluacion(id: string, puntos: PuntoBorrador[]): Observable<BorradorEvaluacion> {
+    return this.http.put<BorradorEvaluacion>(`/api/expedientes/${id}/evaluaciones/borrador`, { puntos });
+  }
+
+  override informeConObservaciones(id: string, evaluacionId?: string): Observable<Blob> {
+    const parametros = evaluacionId ? { evaluacionId } : undefined;
+    return this.http.get(`/api/expedientes/${id}/evaluaciones/informe-con-observaciones`, { params: parametros, responseType: 'blob' });
+  }
+
+  override prerrevisar(id: string): Observable<Prerrevision> {
+    return this.http.post<Prerrevision>(`/api/expedientes/${id}/prerrevision`, {});
+  }
+
+  override consultarPrerrevision(id: string): Observable<Prerrevision> {
+    return this.http.get<Prerrevision>(`/api/expedientes/${id}/prerrevision`);
+  }
+
+  override descargarInformeAnotado(id: string): Observable<Blob> {
+    return this.http.get(`/api/expedientes/${id}/prerrevision/informe-anotado`, { responseType: 'blob' });
+  }
+
   override recepcionar(id: string): Observable<void> {
     return this.http.post<void>(`/api/expedientes/${id}/recepcion`, null);
+  }
+
+  override aceptar(id: string): Observable<void> {
+    return this.http.post<void>(`/api/expedientes/${id}/aceptacion`, null);
   }
 
   override devolverPorIncompleto(id: string, motivo: string): Observable<void> {
@@ -74,6 +125,50 @@ export class TramiteHttp extends TramitePuerto {
     return this.http.get<CargaDocente[]>('/api/docentes/carga');
   }
 
+  override areasEspecializacion(): Observable<AreaEspecializacion[]> {
+    return this.http.get<AreaEspecializacion[]>('/api/areas-especializacion');
+  }
+
+  override docentesSugeridos(id: string): Observable<SugerenciaDocentes> {
+    return this.http.get<SugerenciaDocentes>(`/api/expedientes/${id}/docentes-sugeridos`);
+  }
+
+  override clasificarInforme(id: string): Observable<ClasificacionInforme> {
+    return this.http.post<ClasificacionInforme>(`/api/expedientes/${id}/clasificacion`, null);
+  }
+
+  override corregirClasificacion(id: string, areaPrincipal: string, areaSecundaria: string | null): Observable<ClasificacionInforme> {
+    return this.http.put<ClasificacionInforme>(`/api/expedientes/${id}/clasificacion`, { areaPrincipal, areaSecundaria });
+  }
+
+  override docentesComision(): Observable<DocenteComision[]> {
+    return this.http.get<DocenteComision[]>('/api/comision/docentes');
+  }
+
+  override definirAreasDocente(docenteId: string, areas: string[]): Observable<void> {
+    return this.http.put<void>(`/api/comision/docentes/${docenteId}/areas`, { areas });
+  }
+
+  override catalogoAreas(): Observable<AreaCatalogo[]> {
+    return this.http.get<AreaCatalogo[]>('/api/areas-especializacion/catalogo');
+  }
+
+  override crearArea(nombre: string, descripcion: string): Observable<AreaCatalogo> {
+    return this.http.post<AreaCatalogo>('/api/areas-especializacion', { nombre, descripcion });
+  }
+
+  override editarArea(codigo: string, nombre: string, descripcion: string): Observable<AreaCatalogo> {
+    return this.http.put<AreaCatalogo>(`/api/areas-especializacion/${encodeURIComponent(codigo)}`, { nombre, descripcion });
+  }
+
+  override cambiarEstadoArea(codigo: string, activa: boolean): Observable<AreaCatalogo> {
+    return this.http.put<AreaCatalogo>(`/api/areas-especializacion/${encodeURIComponent(codigo)}/estado`, { activa });
+  }
+
+  override crearAreaYClasificar(id: string, nombre: string, descripcion: string): Observable<ClasificacionInforme> {
+    return this.http.post<ClasificacionInforme>(`/api/expedientes/${id}/clasificacion/area-nueva`, { nombre, descripcion });
+  }
+
   override asignacionPropuesta(id: string): Observable<AsignacionPropuesta> {
     return this.http.get<AsignacionPropuesta>(`/api/expedientes/${id}/asignacion-propuesta`);
   }
@@ -86,29 +181,45 @@ export class TramiteHttp extends TramitePuerto {
     return this.http.get<PuntoGuia[]>('/api/guia/puntos');
   }
 
-  override bancoObservaciones(): Observable<ItemBanco[]> {
-    return this.http.get<ItemBanco[]>('/api/banco-observaciones');
+  override sugerirEvaluacionPunto(id: string, puntoEstructuraId: string): Observable<SugerenciaPunto> {
+    return this.http.post<SugerenciaPunto>(`/api/expedientes/${id}/evaluaciones/sugerencias/${puntoEstructuraId}`, {});
   }
 
-  override emitirEvaluacion(id: string, resultados: ResultadoPuntoPeticion[]): Observable<void> {
-    return this.http.post<void>(`/api/expedientes/${id}/evaluaciones`, { resultados });
-  }
-
-  override verificarEvaluacion(
+  override emitirEvaluacion(
     id: string,
-    conforme: boolean,
-    docenteCofirmanteId: string | null,
-    motivo: string | null,
+    resultados: ResultadoPuntoPeticion[],
+    informeDocente?: File | null,
+    codigoFirma?: string | null,
   ): Observable<void> {
+    if (!informeDocente) {
+      return this.http.post<void>(`/api/expedientes/${id}/evaluaciones`, { resultados });
+    }
+
+    const formulario = new FormData();
+    formulario.append('resultados', JSON.stringify({ resultados }));
+    formulario.append('archivo', informeDocente);
+    formulario.append('codigoFirma', codigoFirma ?? '');
+    return this.http.post<void>(`/api/expedientes/${id}/evaluaciones`, formulario);
+  }
+
+  override verificarEvaluacion(id: string, conforme: boolean, motivo: string | null, codigoFirma?: string | null): Observable<void> {
     return this.http.post<void>(`/api/expedientes/${id}/evaluaciones/verificacion`, {
       conforme,
-      docenteCofirmanteId,
       motivo,
+      codigoFirma: codigoFirma ?? null,
     });
   }
 
-  override emitirConstancia(id: string): Observable<void> {
-    return this.http.post<void>(`/api/expedientes/${id}/constancia`, {});
+  override solicitarCodigoFirma(id: string): Observable<CodigoFirmaEnviado> {
+    return this.http.post<CodigoFirmaEnviado>(`/api/expedientes/${id}/evaluaciones/firma/codigo`, {});
+  }
+
+  override informeDocente(id: string, evaluacionId: string): Observable<Blob> {
+    return this.http.get(`/api/expedientes/${id}/evaluaciones/${evaluacionId}/informe-docente`, { responseType: 'blob' });
+  }
+
+  override notificarRecojoConstancia(id: string): Observable<void> {
+    return this.http.post<void>(`/api/expedientes/${id}/constancia/aviso-recojo`, {});
   }
 
   override registrarDevolucion(id: string, plazoDiasHabiles: number | null): Observable<void> {

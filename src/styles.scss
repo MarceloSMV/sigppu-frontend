@@ -1,13 +1,56 @@
+// Bootstrap 5.3 con el tema de la UNTELS (docs/ESTILO_UNIVERSIDAD.md): colores de marca,
+// tipografia y tamano base del Portal Alumno. Los componentes usan solo clases de Bootstrap;
+// aqui quedan unicamente las proporciones propias del SIGPPU.
+@use "bootstrap/scss/bootstrap" with (
+  $primary: #004a98,
+  $link-color: #0d638f,
+  $font-family-sans-serif: (-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif),
+  $font-size-base: 0.8125rem,
+  $headings-font-weight: 600
+);
+
 @use "styles/tokens";
 
-* {
-  box-sizing: border-box;
+// Pantallas de acceso (login, registro, recuperacion): tarjeta angosta centrada.
+.acceso {
+  max-width: 400px;
+  margin: 40px auto;
+
+  &--angosto {
+    max-width: 320px;
+  }
 }
 
-body {
-  margin: 0;
-  font-family: var(--font-family-base);
-  font-size: var(--font-size-base);
-  color: var(--color-text-base);
-  background-color: var(--color-bg-content);
+// Bandejas por rol: columna centrada de 900px.
+.bandeja {
+  max-width: 900px;
+  margin: 24px auto;
+}
+
+// Formularios dentro de las bandejas: no ocupan todo el ancho.
+.formulario-angosto {
+  max-width: 420px;
+}
+
+// Respeta los saltos de linea de textos escritos por los usuarios (motivos, justificaciones).
+.text-pre {
+  white-space: pre-line;
+}
+
+// Muestra de color de la leyenda de la vista "Todos" (usa los fondos table-* de Bootstrap).
+.leyenda {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  vertical-align: -0.1rem;
+  border: 1px solid rgb(0 0 0 / 20%);
+  background-color: var(--bs-table-bg);
+}
+
+// Seccion del informe a la que se salto desde la evaluacion del docente (el .docx se dibuja fuera de los estilos
+// encapsulados de los componentes, por eso va aqui).
+.docx-resaltado {
+  outline: 3px solid var(--bs-warning);
+  outline-offset: 2px;
+  transition: outline-color 0.3s;
 }

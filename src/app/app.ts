@@ -1,9 +1,10 @@
 import { Component } from '@angular/core';
-import { Shell } from './core/layout/shell/shell';
+import { RouterOutlet } from '@angular/router';
 
+// La raiz solo enruta: las pantallas publicas usan LayoutPublico y las del sistema, Shell (con menu por rol).
 @Component({
   selector: 'app-root',
-  imports: [Shell],
+  imports: [RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

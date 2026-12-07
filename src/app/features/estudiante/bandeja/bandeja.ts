@@ -1,34 +1,81 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { EvaluacionesExpediente } from '../../../shared/evaluaciones-expediente/evaluaciones-expediente';
+import { Component, computed, inject, signal } from '@angular/core';
 import { SesionService } from '../../../core/auth/sesion.service';
 import { TramitePuerto } from '../../../core/tramite/tramite.puerto';
-import { DocumentoExpediente, ExpedienteDetalle, HistorialItem, TipoDocumento } from '../../../core/tramite/modelos';
+import { VisorArchivos } from '../../../core/tramite/visor-archivos';
+import {
+  DocumentoExpediente,
+  ExpedienteDetalle,
+  HistorialItem,
+  Prerrevision,
+  RequisitosTramite,
+  TipoDocumento,
+  nombreDocumento,
+  nombreExpediente,
+} from '../../../core/tramite/modelos';
 
 @Component({
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, EvaluacionesExpediente],
   selector: 'app-bandeja',
-  styleUrl: './bandeja.scss',
   templateUrl: './bandeja.html',
 })
 export class Bandeja {
   protected readonly sesion = inject(SesionService);
   private readonly tramite = inject(TramitePuerto);
-  private readonly constructorFormulario = inject(FormBuilder);
+  protected readonly visor = inject(VisorArchivos);
 
   protected readonly cargando = signal(true);
   protected readonly expediente = signal<ExpedienteDetalle | null>(null);
-  protected readonly requisitos = signal<TipoDocumento[]>([]);
+  protected readonly requisitos = signal<RequisitosTramite | null>(null);
   protected readonly historial = signal<HistorialItem[]>([]);
+
+  // Ultima devolucion por incompleto (Presentado -> Borrador) mientras el expediente siga en Borrador.
+  protected readonly devolucion = computed(() => {
+    if (this.expediente()?.estado !== 'Borrador') {
+      return null;
+    }
+    const ultimo = [...this.historial()].sort((a, b) => b.fechaHora.localeCompare(a.fechaHora))[0];
+    return ultimo?.estadoAnterior === 'Presentado' && ultimo.estadoNuevo === 'Borrador' && ultimo.detalle ? ultimo : null;
+  });
   protected readonly mensaje = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
-  protected readonly tipoDocumentoSeleccionado = signal<TipoDocumento | ''>('');
+  protected readonly cargandoTipo = signal<TipoDocumento | null>(null);
 
-  protected readonly formularioRegistro = this.constructorFormulario.group({
-    empresaNombre: ['', Validators.required],
-    empresaRuc: [''],
-    practicaInicio: ['', Validators.required],
-    practicaFin: [''],
+  // Una fila por documento exigido por la configuracion del tramite, con el archivo cargado si ya existe.
+  protected readonly filasDocumentos = computed(() =>
+    (this.requisitos()?.documentos ?? []).map((tipo) => ({
+      tipo,
+      documento: this.expediente()?.documentos.find((d) => d.tipo === tipo) ?? null,
+    })),
+  );
+  protected readonly prerrevision = signal<Prerrevision | null>(null);
+  protected readonly prerrevisando = signal(false);
+  protected readonly descargando = signal(false);
+
+  protected readonly documentosFaltantes = computed(() =>
+    this.filasDocumentos().filter((fila) => !fila.documento).map((fila) => this.nombreDocumento(fila.tipo)),
+  );
+
+  protected readonly reglasCumplidas = computed(() => this.prerrevision()?.reglas.filter((r) => r.cumple) ?? []);
+  protected readonly reglasPendientes = computed(() => this.prerrevision()?.reglas.filter((r) => r.evaluable && !r.cumple) ?? []);
+  protected readonly reglasNoEvaluables = computed(() => this.prerrevision()?.reglas.filter((r) => !r.evaluable) ?? []);
+
+  // D-29: el envio se habilita solo con documentos completos, informe cargado y formato aprobado.
+  protected readonly pendientesParaEnviar = computed(() => {
+    const pendientes: string[] = [];
+    const faltantes = this.documentosFaltantes();
+    if (faltantes.length > 0) {
+      pendientes.push(`Adjuntar: ${faltantes.join(', ')}.`);
+    }
+    if (!this.expediente()?.entregaInforme) {
+      pendientes.push('Cargar el informe (.docx).');
+    } else if (!this.prerrevision()) {
+      pendientes.push('Realizar la prerrevision del informe.');
+    } else if (!this.prerrevision()!.formatoAprobado) {
+      pendientes.push(`Levantar ${this.reglasPendientes().length} punto(s) de formato y repetir la prerrevision.`);
+    }
+    return pendientes;
   });
 
   constructor() {
@@ -40,9 +87,15 @@ export class Bandeja {
     this.cargando.set(true);
     this.tramite.listar().subscribe({
       next: (lista) => {
-        const activo = lista.find((e) => e.estado !== 'Concluido');
+        // Cambio #30: sin formulario de registro. Si el estudiante aun no tiene expediente, se abre uno y pasa
+        // directo a la carga de documentos. Si solo tiene expedientes concluidos, se muestra el ultimo.
+        const activo = lista.find((e) => e.estado !== 'Concluido') ?? lista[0];
         if (!activo) {
-          this.cargando.set(false);
+          if (this.aperturaIntentada) {
+            this.cargando.set(false);
+          } else {
+            this.abrirExpediente();
+          }
           return;
         }
 
@@ -51,6 +104,7 @@ export class Bandeja {
             this.expediente.set(detalle);
             this.cargando.set(false);
             this.cargarHistorial(detalle.id);
+            this.cargarPrerrevision(detalle);
           },
           error: () => this.cargando.set(false),
         });
@@ -59,60 +113,122 @@ export class Bandeja {
     });
   }
 
-  private cargarHistorial(id: string): void {
-    this.tramite.historial(id).subscribe((items) => this.historial.set(items));
-  }
-
-  registrar(): void {
-    if (this.formularioRegistro.invalid) {
+  private cargarPrerrevision(detalle: ExpedienteDetalle): void {
+    if (!detalle.entregaInforme) {
+      this.prerrevision.set(null);
       return;
     }
 
-    const valores = this.formularioRegistro.getRawValue();
-    this.error.set(null);
-    this.tramite
-      .registrar({
-        empresaNombre: valores.empresaNombre!,
-        empresaRuc: valores.empresaRuc || null,
-        practicaInicio: valores.practicaInicio!,
-        practicaFin: valores.practicaFin || null,
-      })
-      .subscribe({
-        next: () => this.cargar(),
-        error: (respuesta) => this.error.set(this.extraerError(respuesta)),
-      });
-  }
-
-  seleccionarTipoDocumento(tipo: TipoDocumento | ''): void {
-    this.tipoDocumentoSeleccionado.set(tipo);
-  }
-
-  adjuntarDocumento(evento: Event): void {
-    const entrada = evento.target as HTMLInputElement;
-    const archivo = entrada.files?.[0];
-    const tipo = this.tipoDocumentoSeleccionado();
-    if (!archivo || !tipo || !this.expediente()) {
-      return;
-    }
-
-    this.error.set(null);
-    this.tramite.adjuntarDocumento(this.expediente()!.id, tipo, archivo).subscribe({
-      next: () => {
-        entrada.value = '';
-        this.cargar();
-      },
-      error: (respuesta) => this.error.set(this.extraerError(respuesta)),
+    this.tramite.consultarPrerrevision(detalle.id).subscribe({
+      next: (resultado) => this.prerrevision.set(resultado),
+      error: () => this.prerrevision.set(null),
     });
   }
 
-  retirarDocumento(documento: DocumentoExpediente): void {
+  prerrevisar(): void {
     if (!this.expediente()) {
       return;
     }
 
-    this.tramite.retirarDocumento(this.expediente()!.id, documento.id).subscribe({
+    this.error.set(null);
+    this.mensaje.set(null);
+    this.prerrevisando.set(true);
+    this.tramite.prerrevisar(this.expediente()!.id).subscribe({
+      next: (resultado) => {
+        this.prerrevision.set(resultado);
+        this.prerrevisando.set(false);
+      },
+      error: (respuesta) => {
+        this.prerrevisando.set(false);
+        this.error.set(this.extraerError(respuesta));
+      },
+    });
+  }
+
+  descargarInformeAnotado(): void {
+    const expediente = this.expediente();
+    if (!expediente) {
+      return;
+    }
+
+    this.descargando.set(true);
+    this.tramite.descargarInformeAnotado(expediente.id).subscribe({
+      next: (archivo) => {
+        const enlace = document.createElement('a');
+        enlace.href = URL.createObjectURL(archivo);
+        enlace.download = `informe-entrega-${expediente.entregaInforme}-con-comentarios.docx`;
+        enlace.click();
+        URL.revokeObjectURL(enlace.href);
+        this.descargando.set(false);
+      },
+      error: () => {
+        this.descargando.set(false);
+        this.error.set('No se pudo generar el informe con comentarios.');
+      },
+    });
+  }
+
+  private cargarHistorial(id: string): void {
+    this.tramite.historial(id).subscribe((items) => this.historial.set(items));
+  }
+
+  // Se abre automaticamente una sola vez por visita; si falla, se muestra el error y el boton "Reintentar".
+  private aperturaIntentada = false;
+
+  abrirExpediente(): void {
+    this.aperturaIntentada = true;
+    this.cargando.set(true);
+    this.error.set(null);
+    this.tramite.registrar().subscribe({
       next: () => this.cargar(),
-      error: (respuesta) => this.error.set(this.extraerError(respuesta)),
+      error: (respuesta) => {
+        this.cargando.set(false);
+        this.error.set(this.extraerError(respuesta));
+      },
+    });
+  }
+
+  protected readonly nombreDocumento = nombreDocumento;
+  protected readonly nombreExpediente = nombreExpediente;
+
+  verDocumento(documento: DocumentoExpediente): void {
+    this.visor.abrir(this.tramite.verDocumento(this.expediente()!.id, documento.id), documento.nombreOriginal, (m) => this.error.set(m));
+  }
+
+  verInforme(): void {
+    const expediente = this.expediente()!;
+    this.visor.verDocx(
+      this.tramite.verInforme(expediente.id),
+      `Mi informe de practicas (entrega ${expediente.entregaInforme})`,
+      `informe-entrega-${expediente.entregaInforme}.docx`,
+      (m) => this.error.set(m),
+    );
+  }
+
+  adjuntarDocumento(evento: Event, tipo: TipoDocumento): void {
+    const entrada = evento.target as HTMLInputElement;
+    const archivo = entrada.files?.[0];
+    if (!archivo || !this.expediente()) {
+      return;
+    }
+
+    if (!this.archivoAceptable(entrada, archivo, '.pdf', 'Los documentos deben estar en formato PDF.')) {
+      return;
+    }
+
+    this.error.set(null);
+    this.cargandoTipo.set(tipo);
+    this.tramite.adjuntarDocumento(this.expediente()!.id, tipo, archivo).subscribe({
+      next: () => {
+        entrada.value = '';
+        this.cargandoTipo.set(null);
+        this.cargar();
+      },
+      error: (respuesta) => {
+        entrada.value = '';
+        this.cargandoTipo.set(null);
+        this.error.set(this.extraerError(respuesta));
+      },
     });
   }
 
@@ -120,6 +236,10 @@ export class Bandeja {
     const entrada = evento.target as HTMLInputElement;
     const archivo = entrada.files?.[0];
     if (!archivo || !this.expediente()) {
+      return;
+    }
+
+    if (!this.archivoAceptable(entrada, archivo, '.docx', 'El informe debe estar en formato Word .docx.')) {
       return;
     }
 
@@ -137,6 +257,10 @@ export class Bandeja {
     const entrada = evento.target as HTMLInputElement;
     const archivo = entrada.files?.[0];
     if (!archivo || !this.expediente()) {
+      return;
+    }
+
+    if (!this.archivoAceptable(entrada, archivo, '.docx', 'El informe corregido debe estar en formato Word .docx.')) {
       return;
     }
 
@@ -158,11 +282,33 @@ export class Bandeja {
     this.error.set(null);
     this.tramite.enviar(this.expediente()!.id).subscribe({
       next: () => {
-        this.mensaje.set('El expediente fue enviado a Secretaria.');
+        this.mensaje.set('El expediente fue enviado a la Secretaría de la Escuela.');
         this.cargar();
       },
       error: (respuesta) => this.error.set(this.extraerError(respuesta)),
     });
+  }
+
+  // Aviso inmediato en el navegador; la validacion real (contenido del archivo) la hace el servidor.
+  private archivoAceptable(entrada: HTMLInputElement, archivo: File, extension: string, mensajeFormato: string): boolean {
+    const maximoMb = this.requisitos()?.tamanoMaximoMb ?? 20;
+    let problema: string | null = null;
+
+    if (!archivo.name.toLowerCase().endsWith(extension)) {
+      problema = mensajeFormato;
+    } else if (archivo.size === 0) {
+      problema = 'El archivo esta vacio.';
+    } else if (archivo.size > maximoMb * 1024 * 1024) {
+      problema = `El archivo supera el tamano maximo permitido de ${maximoMb} MB.`;
+    }
+
+    if (problema) {
+      entrada.value = '';
+      this.error.set(problema);
+      return false;
+    }
+
+    return true;
   }
 
   private extraerError(respuesta: unknown): string {

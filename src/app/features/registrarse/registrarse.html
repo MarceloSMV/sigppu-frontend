@@ -1,36 +1,107 @@
-<div class="registrarse">
-  <h1>Registro de estudiante</h1>
-  <p class="registrarse__ayuda">Solo estudiantes de Ingenieria de Sistemas (UNTELS). Los datos (nombres, ciclo, creditos) se obtienen de la universidad.</p>
+<div class="acceso card shadow-sm">
+  <div class="card-body p-4">
+    @if (paso() === 'codigo') {
+      <h1 class="h4 mb-2">Registro de estudiante</h1>
+      <p class="text-body-secondary small">Solo estudiantes de Ingenieria de Sistemas (UNTELS). Ingresa tu codigo para verificar si cumples los requisitos.</p>
 
-  <form [formGroup]="formulario" (ngSubmit)="registrar()">
-    <label>
-      Codigo de estudiante (ej. 2223010001)
-      <input type="text" formControlName="codigo" autocomplete="username" />
-    </label>
+      <form [formGroup]="formularioCodigo" (ngSubmit)="verificarRequisitos()">
+        <div class="mb-3">
+          <label class="form-label" for="reg-codigo">Codigo de estudiante (ej. 2223010001)</label>
+          <input id="reg-codigo" class="form-control" type="text" formControlName="codigo" autocomplete="username" />
+        </div>
 
-    <label>
-      Contrasena (minimo 8 caracteres)
-      <input type="password" formControlName="contrasena" autocomplete="new-password" />
-    </label>
+        @if (mensajeError()) {
+          <div class="alert alert-danger py-2 small">{{ mensajeError() }}</div>
+        }
+        @if (mensajeExito()) {
+          <div class="alert alert-success py-2 small">{{ mensajeExito() }}</div>
+        }
 
-    <label>
-      Confirmar contrasena
-      <input type="password" formControlName="confirmarContrasena" autocomplete="new-password" />
-    </label>
+        <button type="submit" class="btn btn-primary w-100" [disabled]="formularioCodigo.invalid || enviando()">
+          {{ enviando() ? 'Verificando...' : 'Verificar requisitos' }}
+        </button>
+      </form>
 
-    @if (mensajeError()) {
-      <p class="registrarse__error">{{ mensajeError() }}</p>
+      <p class="mt-3 mb-0 small text-center">
+        <a href="/login" (click)="irAlLogin()">Volver al inicio de sesion</a>
+      </p>
+    } @else if (paso() === 'verificacion') {
+      <h1 class="h4 mb-2">Verifica tu correo</h1>
+      <p class="text-body-secondary small">Ingresa el codigo de 6 digitos que enviamos a tu correo institucional. Vence en 5 minutos.</p>
+      <p class="small">Codigo de estudiante: <strong>{{ codigoEstudiante() }}</strong></p>
+
+      <form [formGroup]="formularioVerificacion" (ngSubmit)="verificarCodigo()">
+        <div class="mb-3">
+          <label class="form-label" for="reg-verificacion">Codigo de verificacion (6 digitos)</label>
+          <input id="reg-verificacion" class="form-control text-center fs-5" type="text" formControlName="codigoVerificacion" autocomplete="one-time-code" inputmode="numeric" maxlength="6" />
+        </div>
+
+        @if (mensajeError()) {
+          <div class="alert alert-danger py-2 small">{{ mensajeError() }}</div>
+        }
+        @if (mensajeExito()) {
+          <div class="alert alert-success py-2 small">{{ mensajeExito() }}</div>
+        }
+
+        <button type="submit" class="btn btn-primary w-100" [disabled]="formularioVerificacion.invalid || enviando()">
+          {{ enviando() ? 'Verificando...' : 'Verificar codigo' }}
+        </button>
+      </form>
+
+      <div class="d-flex justify-content-between align-items-center mt-3 small">
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="volverACodigo()" [disabled]="enviando()">Volver</button>
+        <a href="/login" (click)="irAlLogin()">Ir al login</a>
+      </div>
+    } @else {
+      <h1 class="h4 mb-2">Crea tu contrasena</h1>
+      <p class="text-body-secondary small">Tu correo fue verificado. Crea la contrasena con la que iniciaras sesion usando tu codigo de estudiante.</p>
+      <p class="small">Codigo de estudiante: <strong>{{ codigoEstudiante() }}</strong></p>
+
+      <form [formGroup]="formularioContrasena" (ngSubmit)="completarRegistro()">
+        <div class="mb-3">
+          <label class="form-label" for="reg-contrasena">Contrasena (minimo 8 caracteres)</label>
+          <div class="input-group">
+            <input id="reg-contrasena" class="form-control" [type]="mostrarContrasena() ? 'text' : 'password'" formControlName="contrasena" autocomplete="new-password" />
+            <button type="button" class="btn btn-outline-secondary" (click)="mostrarContrasena.set(!mostrarContrasena())" [attr.aria-label]="mostrarContrasena() ? 'Ocultar contrasena' : 'Mostrar contrasena'">
+              @if (!mostrarContrasena()) {
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              } @else {
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              }
+            </button>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="reg-confirmar">Confirmar contrasena</label>
+          <div class="input-group">
+            <input id="reg-confirmar" class="form-control" [type]="mostrarConfirmarContrasena() ? 'text' : 'password'" formControlName="confirmarContrasena" autocomplete="new-password" />
+            <button type="button" class="btn btn-outline-secondary" (click)="mostrarConfirmarContrasena.set(!mostrarConfirmarContrasena())" [attr.aria-label]="mostrarConfirmarContrasena() ? 'Ocultar contrasena' : 'Mostrar contrasena'">
+              @if (!mostrarConfirmarContrasena()) {
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              } @else {
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              }
+            </button>
+          </div>
+        </div>
+
+        @if (mensajeError()) {
+          <div class="alert alert-danger py-2 small">{{ mensajeError() }}</div>
+        }
+        @if (mensajeExito()) {
+          <div class="alert alert-success py-2 small">{{ mensajeExito() }}</div>
+        }
+
+        <button type="submit" class="btn btn-primary w-100" [disabled]="formularioContrasena.invalid || enviando()">
+          {{ enviando() ? 'Creando cuenta...' : 'Crear cuenta' }}
+        </button>
+      </form>
+
+      <div class="d-flex justify-content-between align-items-center mt-3 small">
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="volverACodigo()" [disabled]="enviando()">Volver</button>
+        <a href="/login" (click)="irAlLogin()">Ir al login</a>
+      </div>
     }
-    @if (mensajeExito()) {
-      <p class="registrarse__exito">{{ mensajeExito() }}</p>
-    }
-
-    <button type="submit" [disabled]="formulario.invalid || enviando()">
-      {{ enviando() ? 'Registrando...' : 'Registrarse' }}
-    </button>
-  </form>
-
-  <p class="registrarse__volver">
-    <a href="/login" (click)="irAlLogin()">Volver al inicio de sesion</a>
-  </p>
+  </div>
 </div>

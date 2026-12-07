@@ -1,0 +1,15 @@
+@if (visor.docxAbierto(); as documento) {
+  <div class="visor-fondo" (click)="visor.cerrarDocx()"></div>
+  <div class="visor-panel card shadow" role="dialog" aria-modal="true" [attr.aria-label]="documento.titulo">
+    <div class="card-header d-flex justify-content-between align-items-center gap-2">
+      <strong>{{ documento.titulo }}</strong>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="descargar()">Descargar .docx</button>
+        <button type="button" class="btn btn-sm btn-secondary" (click)="visor.cerrarDocx()">Cerrar</button>
+      </div>
+    </div>
+    <div class="card-body visor-cuerpo">
+      <app-documento-docx [contenido]="documento.contenido" />
+    </div>
+  </div>
+}

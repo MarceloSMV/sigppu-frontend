@@ -1,0 +1,37 @@
+<div class="modal-backdrop fade show"></div>
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="area-dialogo-titulo"
+     (click)="cancelar.emit()" (keydown.escape)="cancelar.emit()">
+  <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="area-dialogo-titulo">Nueva especialización</h2>
+        <button type="button" class="btn-close" aria-label="Cerrar" (click)="cancelar.emit()"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label" for="area-nombre">Nombre</label>
+          <input id="area-nombre" class="form-control" maxlength="80" [value]="nombre()"
+                 (input)="cambiarNombre($any($event.target).value)" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="area-descripcion">Descripción (ayuda a la IA a reconocer los informes de esta área)</label>
+          <textarea id="area-descripcion" class="form-control" rows="3" maxlength="300" [value]="descripcion()"
+                    (input)="descripcion.set($any($event.target).value)"></textarea>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="area-acepto" [checked]="acepto()"
+                 [disabled]="!nombre().trim()" (change)="acepto.set($any($event.target).checked)" />
+          <label class="form-check-label" for="area-acepto">
+            Acepto crear la nueva especialización "<strong>{{ nombre().trim() }}</strong>"
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" (click)="cancelar.emit()" [disabled]="procesando()">Cancelar</button>
+        <button type="button" class="btn btn-success" (click)="confirmar()" [disabled]="!acepto() || !nombre().trim() || procesando()">
+          Aceptar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

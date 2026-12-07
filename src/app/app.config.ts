@@ -1,3 +1,5 @@
+import { HabilitacionHttp } from './core/identidad/habilitacion.http';
+import { HabilitacionPuerto } from './core/identidad/habilitacion.puerto';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
@@ -16,5 +18,6 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([jwtInterceptor])),
     { provide: AuthPuerto, useClass: AuthHttp },
     { provide: TramitePuerto, useClass: TramiteHttp },
+    { provide: HabilitacionPuerto, useClass: HabilitacionHttp },
   ],
 };

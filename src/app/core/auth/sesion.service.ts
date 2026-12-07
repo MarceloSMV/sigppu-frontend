@@ -25,8 +25,14 @@ export class SesionService {
     localStorage.removeItem(CLAVE_ALMACENAMIENTO);
   }
 
+  // El token dura lo que fija Jwt:MinutosExpiracion; una sesion guardada con el token vencido ya no sirve.
   estaAutenticado(): boolean {
-    return this.usuario() !== null;
+    const actual = this.usuario();
+    if (actual && this.vencida(actual)) {
+      this.cerrarSesion();
+      return false;
+    }
+    return actual !== null;
   }
 
   tieneRol(...roles: Rol[]): boolean {
@@ -47,8 +53,22 @@ export class SesionService {
     }
   }
 
+  private vencida(usuario: UsuarioSesion): boolean {
+    const expira = Date.parse(usuario.expiraUtc);
+    return Number.isNaN(expira) || expira <= Date.now();
+  }
+
   private leerDeAlmacenamiento(): UsuarioSesion | null {
     const guardado = localStorage.getItem(CLAVE_ALMACENAMIENTO);
-    return guardado ? (JSON.parse(guardado) as UsuarioSesion) : null;
+    if (!guardado) {
+      return null;
+    }
+
+    const usuario = JSON.parse(guardado) as UsuarioSesion;
+    if (this.vencida(usuario)) {
+      localStorage.removeItem(CLAVE_ALMACENAMIENTO);
+      return null;
+    }
+    return usuario;
   }
 }

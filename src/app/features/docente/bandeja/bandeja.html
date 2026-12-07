@@ -1,94 +1,301 @@
-<section class="bandeja">
-  <h1>Bandeja del Docente</h1>
-  <p>Bienvenido(a), {{ sesion.usuario()?.nombres }}.</p>
-
-  @if (error()) {
-    <p class="bandeja__error">{{ error() }}</p>
-  }
-  @if (mensaje()) {
-    <p class="bandeja__mensaje">{{ mensaje() }}</p>
-  }
-
-  <h3>Expedientes asignados</h3>
-  <div class="bandeja__lista">
-    @for (expediente of expedientes(); track expediente.id) {
-      <div class="bandeja__fila">
-        <span>{{ expediente.empresaNombre }} - {{ expediente.estado }}</span>
-        <button type="button" (click)="seleccionar(expediente)">Ver</button>
-      </div>
-    }
-  </div>
-
-  @if (seleccionado()) {
-    <div class="bandeja__panel">
-      <h2>{{ seleccionado()!.empresaNombre }}</h2>
-      <p>Estado: <span class="bandeja__estado">{{ seleccionado()!.estado }}</span></p>
-
-      @if (seleccionado()!.estado === 'Asignado') {
-        <h3>Informe de evaluacion por puntos</h3>
-        <table class="bandeja__tabla">
-          <thead>
-            <tr>
-              <th>Punto de la estructura</th>
-              <th>Resultado</th>
-              <th>Item observado</th>
-              <th>Justificacion</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (fila of filas(); track fila.punto.id) {
-              <tr>
-                <td>{{ fila.punto.codigo }} - {{ fila.punto.titulo }}</td>
-                <td>
-                  <select (change)="cambiarResultado(fila, $any($event.target).value)">
-                    <option value="Correcto" [selected]="fila.resultado === 'Correcto'">Correcto</option>
-                    <option value="Observado" [selected]="fila.resultado === 'Observado'">Observado</option>
-                  </select>
-                </td>
-                <td>
-                  @if (fila.resultado === 'Observado') {
-                    <select (change)="cambiarItem(fila, $any($event.target).value)">
-                      <option value="">Seleccione...</option>
-                      @for (item of bancoObservaciones(); track item.id) {
-                        <option [value]="item.id">{{ item.descripcion }}</option>
-                      }
-                    </select>
-                  }
-                </td>
-                <td>
-                  @if (fila.resultado === 'Observado') {
-                    <input type="text" (input)="cambiarJustificacion(fila, $any($event.target).value)" />
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-
-        <div class="bandeja__acciones">
-          <button type="button" (click)="emitirEvaluacion()">Emitir informe de evaluacion</button>
-        </div>
-      }
-
-      <h3>Historial</h3>
-      <table class="bandeja__tabla">
-        <thead>
-          <tr>
-            <th>Fecha</th>
-            <th>Accion</th>
-            <th>Estado</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of historial(); track item.fechaHora) {
-            <tr>
-              <td>{{ item.fechaHora | date: 'short' }}</td>
-              <td>{{ item.accion }}</td>
-              <td>{{ item.estadoNuevo }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+@if (seleccionado(); as expediente) {
+  <!-- Espacio de trabajo: informe y evaluacion lado a lado, cada panel plegable. "Volver" o Esc regresa a la lista. -->
+  <section class="espacio-trabajo">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cerrar()">&larr; Volver a la lista</button>
+      <h1 class="h5 mb-0">{{ nombreExpediente(expediente) }}</h1>
+      <span class="badge text-bg-primary">{{ expediente.estado === 'Asignado' ? 'Por evaluar' : expediente.estado }}</span>
+      <span class="small text-body-secondary">Entrega {{ expediente.entregaInforme }}</span>
+      <span class="small text-body-secondary ms-auto">(Esc para volver)</span>
     </div>
-  }
-</section>
+
+    @if (mensaje()) {
+      <div class="alert alert-success py-2 mb-2">{{ mensaje() }}</div>
+    }
+
+    <div class="paneles">
+      <!-- Panel del informe -->
+      <div class="panel card" [class.plegado]="plegados().informe">
+        @if (plegados().informe) {
+          <button type="button" class="panel-tira" (click)="alternar('informe')" title="Mostrar el informe" aria-label="Mostrar el informe">
+            <span aria-hidden="true">&raquo;</span>
+            <span class="panel-tira__texto">Informe del estudiante</span>
+          </button>
+        } @else {
+          <div class="card-header d-flex align-items-center gap-2 py-2">
+            <strong class="me-auto">Informe del estudiante</strong>
+            @if (anteriorConObservaciones()) {
+              <div class="form-check form-switch mb-0 small">
+                <input class="form-check-input" type="checkbox" role="switch" id="doc-ver-observaciones"
+                       [checked]="verObservacionesEnInforme()" (change)="alternarObservacionesEnInforme()" />
+                <label class="form-check-label" for="doc-ver-observaciones">Observaciones de la evaluación {{ anterior()!.numero }}</label>
+              </div>
+            }
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="descargarInforme()" [disabled]="!informe()">Descargar .docx</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="alternar('informe')" title="Plegar" aria-label="Plegar el informe">&laquo;</button>
+          </div>
+          @if (avisoSeccion()) {
+            <div class="alert alert-warning py-1 px-2 m-2 small">{{ avisoSeccion() }}</div>
+          }
+          <div class="panel-cuerpo panel-cuerpo--documento">
+            @if (cargandoInforme()) {
+              <div class="p-4 text-center text-body-secondary">
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Cargando el informe...
+              </div>
+            }
+            @if (errorInforme()) {
+              <div class="alert alert-warning m-3">{{ errorInforme() }}</div>
+            }
+            <app-documento-docx [contenido]="informe()" [ajustarAncho]="true" />
+          </div>
+        }
+      </div>
+
+      <!-- Panel de la evaluacion -->
+      <div class="panel card" [class.plegado]="plegados().evaluacion">
+        @if (plegados().evaluacion) {
+          <button type="button" class="panel-tira" (click)="alternar('evaluacion')" title="Mostrar la evaluación" aria-label="Mostrar la evaluación">
+            <span aria-hidden="true">&laquo;</span>
+            <span class="panel-tira__texto">Evaluación</span>
+          </button>
+        } @else {
+          <div class="card-header d-flex align-items-center gap-2 py-2">
+            <strong class="me-auto">Evaluación por puntos</strong>
+            @if (expediente.estado === 'Asignado') {
+              <button type="button" class="btn btn-sm btn-outline-primary" (click)="sugerirTodos()" [disabled]="algunaSugiriendo()">
+                @if (sugiriendoTodos()) {
+                  <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Sugiriendo...
+                } @else {
+                  Sugerir todos con IA
+                }
+              </button>
+            }
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="alternar('evaluacion')" title="Plegar" aria-label="Plegar la evaluación">&raquo;</button>
+          </div>
+          <div class="panel-cuerpo p-3">
+            @if (error()) {
+              <div class="alert alert-danger py-2">{{ error() }}</div>
+            }
+
+            @if (expediente.estado === 'Asignado') {
+              @if (anterior(); as previa) {
+                <div class="alert py-2 small" [class]="previa.estadoVerificacion === 'Devuelto' ? 'alert-warning' : 'alert-info'">
+                  @if (previa.estadoVerificacion === 'Devuelto') {
+                    <strong>El presidente te devolvió la evaluación {{ previa.numero }}.</strong>
+                    @if (previa.motivoDevolucion) {
+                      <div class="text-pre">Motivo: {{ previa.motivoDevolucion }}</div>
+                    }
+                  } @else {
+                    <strong>Versión corregida.</strong> Debajo de cada punto ves lo que respondiste en la evaluación {{ previa.numero }};
+                    activa "Observaciones de la evaluación {{ previa.numero }}" en el informe para comprobar cada corrección.
+                  }
+                  <div class="mt-1">
+                    <button type="button" class="btn btn-sm btn-outline-dark" (click)="partirDeAnterior()">Partir de la evaluación {{ previa.numero }}</button>
+                  </div>
+                </div>
+              }
+              @if (progresoRecuperado(); as fecha) {
+                <div class="alert alert-info py-1 px-2 small d-flex align-items-center">
+                  <span class="me-auto">Se recuperó tu progreso guardado el {{ fecha | date: 'dd/MM/yyyy HH:mm' }}.</span>
+                  <button type="button" class="btn-close btn-sm" aria-label="Cerrar aviso" (click)="progresoRecuperado.set(null)"></button>
+                </div>
+              }
+              <p class="small text-body-secondary">
+                La IA propone el resultado y un comentario a partir de la sección del informe.
+                Es solo una propuesta: revísala y cámbiala si no estás de acuerdo. La decisión es tuya.
+              </p>
+
+              @for (fila of filas(); track fila.punto.id) {
+                <div class="card mb-2" [class.border-warning]="fila.resultado === 'Observado' && !faltantes().has(fila.punto.id)"
+                     [class.border-danger]="faltantes().has(fila.punto.id)">
+                  <div class="card-body p-2">
+                    <div class="d-flex align-items-start gap-2">
+                      <!-- Cuadrado de estado: gris con guion = sin elegir; verde = Correcto; amarillo = Observado. -->
+                      @switch (fila.resultado) {
+                        @case ('Correcto') {
+                          <span class="estado-punto estado-punto--correcto" title="Correcto" aria-label="Correcto">&#10003;</span>
+                        }
+                        @case ('Observado') {
+                          <span class="estado-punto estado-punto--observado" title="Observado" aria-label="Observado">!</span>
+                        }
+                        @default {
+                          <span class="estado-punto" title="Sin evaluar" aria-label="Sin evaluar">&ndash;</span>
+                        }
+                      }
+                      <div class="me-auto">
+                        <div class="fw-semibold small">{{ fila.punto.codigo }} - {{ fila.punto.titulo }}</div>
+                        <button type="button" class="btn btn-link btn-sm p-0" (click)="verSeccion(fila.punto)">Ver en el informe</button>
+                        @if (fila.asistidoPorIA) {
+                          <span class="badge text-bg-info ms-1">Sugerido por IA</span>
+                        }
+                        @if (fila.avisoIA) {
+                          <div class="small text-danger">{{ fila.avisoIA }}</div>
+                        }
+                        @if (anteriorPorPunto().get(fila.punto.id); as previo) {
+                          <div class="small mt-1 text-body-secondary">
+                            <span class="badge" [class]="previo.resultado === 'Observado' ? 'text-bg-warning' : 'text-bg-light border'">
+                              Evaluación {{ anterior()!.numero }}: {{ previo.resultado }}
+                            </span>
+                            @if (previo.resultado === 'Observado') {
+                              <span class="text-pre">{{ previo.justificacion }}</span>
+                            }
+                          </div>
+                        }
+                      </div>
+                      <div class="btn-group btn-group-sm" role="group" [attr.aria-label]="'Resultado de ' + fila.punto.titulo">
+                        <button type="button" class="btn" [class]="fila.resultado === null ? 'btn-secondary' : 'btn-outline-secondary'"
+                                title="Sin evaluar" aria-label="Sin evaluar" (click)="cambiarResultado(fila, null)">&ndash;</button>
+                        <button type="button" class="btn" [class]="fila.resultado === 'Correcto' ? 'btn-success' : 'btn-outline-success'"
+                                (click)="cambiarResultado(fila, 'Correcto')">Correcto</button>
+                        <button type="button" class="btn" [class]="fila.resultado === 'Observado' ? 'btn-warning' : 'btn-outline-warning'"
+                                (click)="cambiarResultado(fila, 'Observado')">Observado</button>
+                      </div>
+                      <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" (click)="sugerir(fila)"
+                              [disabled]="fila.sugiriendo || sugiriendoTodos()" title="Sugerir con IA">
+                        @if (fila.sugiriendo) {
+                          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        } @else {
+                          IA
+                        }
+                      </button>
+                    </div>
+
+                    @if (fila.resultado === 'Observado') {
+                      <div class="mt-2">
+                        <textarea class="form-control form-control-sm" rows="3" placeholder="Comentario de la observación (obligatorio): qué está mal y qué debe corregir el estudiante"
+                                  [class.is-invalid]="faltantes().has(fila.punto.id) && !fila.justificacion.trim()"
+                                  [attr.aria-label]="'Comentario de la observación de ' + fila.punto.titulo"
+                                  [value]="fila.justificacion" (input)="cambiarJustificacion(fila, $any($event.target).value)"></textarea>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+
+              @if (alertaEmision().length > 0) {
+                <div class="alert alert-danger py-2 small mt-3 mb-0" role="alert">
+                  <strong>No se puede emitir: hay puntos observados sin completar.</strong>
+                  Cada punto observado necesita el comentario del evaluador.
+                  <ul class="mb-0 mt-1">
+                    @for (faltante of alertaEmision(); track faltante) {
+                      <li>{{ faltante }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+
+              @if (todosCorrectos()) {
+                <!-- Todos los puntos correctos: el docente adjunta su informe de aprobacion y lo firma (cambio #45). -->
+                <div class="card border-success mt-3">
+                  <div class="card-body py-2">
+                    <label class="form-label fw-semibold mb-1" for="doc-informe-aprobacion">Tu informe de aprobación</label>
+                    <p class="small text-body-secondary mb-2">
+                      Todos los puntos están correctos. Adjunta tu informe de aprobación (PDF o Word). Al enviarlo lo firmas con
+                      un código que te llegará al correo; después lo firma el presidente en nombre de la comisión.
+                    </p>
+                    <input id="doc-informe-aprobacion" class="form-control form-control-sm" type="file"
+                           accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                           [class.is-invalid]="!!errorInformeAprobacion()"
+                           (change)="elegirInformeAprobacion($any($event.target).files?.[0] ?? null)" />
+                    @if (errorInformeAprobacion()) {
+                      <div class="invalid-feedback d-block">{{ errorInformeAprobacion() }}</div>
+                    } @else if (informeAprobacion(); as archivo) {
+                      <div class="form-text">{{ archivo.name }} ({{ archivo.size / 1024 | number: '1.0-0' }} KB)</div>
+                    }
+                  </div>
+                </div>
+              }
+
+              <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 my-3">
+                <span class="small me-auto" [class]="todosElegidos() ? 'text-success' : 'text-body-secondary'">
+                  {{ cantidadElegidos() }} de {{ filas().length }} puntos evaluados
+                </span>
+                <span class="small text-body-secondary">
+                  @if (guardando()) {
+                    Guardando...
+                  } @else if (cambiosSinGuardar()) {
+                    <span class="text-warning-emphasis">Cambios sin guardar</span>
+                  } @else if (ultimoGuardado(); as fecha) {
+                    Guardado a las {{ fecha | date: 'HH:mm' }}
+                  }
+                </span>
+                <button type="button" class="btn btn-outline-primary" (click)="guardarProgreso()" [disabled]="guardando() || !cambiosSinGuardar()">
+                  Guardar progreso
+                </button>
+                @if (todosCorrectos()) {
+                  <button type="button" class="btn btn-success" (click)="emitirEvaluacion()" [disabled]="!informeAprobacion()"
+                          [title]="informeAprobacion() ? '' : 'Adjunta tu informe de aprobación'">
+                    Firmar y enviar al presidente
+                  </button>
+                } @else {
+                  <button type="button" class="btn btn-primary" (click)="emitirEvaluacion()" [disabled]="!todosElegidos()"
+                          [title]="todosElegidos() ? '' : 'Elige Correcto u Observado en todos los puntos'">
+                    Emitir informe de evaluación
+                  </button>
+                }
+              </div>
+            } @else {
+              <div class="alert alert-info py-2">
+                Este expediente no está pendiente de tu evaluación (estado: {{ expediente.estado }}).
+              </div>
+            }
+
+            @if (evaluaciones().length > 0) {
+              <details class="mb-3">
+                <summary class="fw-semibold">Evaluaciones de este expediente ({{ evaluaciones().length }})</summary>
+                <div class="mt-2"><app-evaluaciones-expediente [expediente]="expediente" /></div>
+              </details>
+            }
+
+            <details class="mb-3">
+              <summary class="fw-semibold">Documentos del expediente</summary>
+              <div class="mt-2"><app-archivos-expediente [expediente]="expediente" /></div>
+            </details>
+
+            <details>
+              <summary class="fw-semibold">Historial</summary>
+              <table class="table table-sm table-bordered mt-2">
+                <thead class="table-light">
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Acción</th>
+                    <th>Estado</th>
+                    <th>Observación</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of historial(); track $index) {
+                    <tr>
+                      <td>{{ item.fechaHora | date: 'short' }}</td>
+                      <td>{{ item.accion }}</td>
+                      <td>{{ item.estadoNuevo }}</td>
+                      <td class="text-pre">{{ item.detalle ?? '' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </details>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+} @else {
+  <section class="bandeja">
+    <h1 class="h3">{{ vistaActual().titulo }}</h1>
+    <p class="text-body-secondary">{{ vistaActual().descripcion }}</p>
+    @if (mensaje()) {
+      <div class="alert alert-success py-2">{{ mensaje() }}</div>
+    }
+    <app-lista-expedientes [expedientes]="enVista()" [antiguosPrimero]="!!vistaActual().antiguosPrimero"
+                           [paginado]="!!vistaActual().todos" [requiereAccion]="requiereAccion"
+                           [nombreEstado]="nombreEstado" (abrir)="seleccionar($event)" />
+  </section>
+}
+
+@if (firma(); as f) {
+  <app-firma-codigo titulo="Firmar tu informe de aprobación" textoFirmar="Firmar y enviar"
+                    descripcion="Con este código firmas tu informe de aprobación y lo envías al presidente de la comisión."
+                    [correo]="f.correo" [vigenciaMinutos]="f.vigenciaMinutos" [procesando]="firmando()" [error]="errorFirma()"
+                    (firmar)="firmarYEnviar($event)" (cancelar)="cancelarFirma()" (reenviar)="solicitarCodigo()" />
+}

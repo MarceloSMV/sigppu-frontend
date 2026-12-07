@@ -1,112 +1,107 @@
 <section class="bandeja">
-  <h1>Bandeja del Presidente de comision</h1>
-  <p>Bienvenido(a), {{ sesion.usuario()?.nombres }}.</p>
-
-  @if (error()) {
-    <p class="bandeja__error">{{ error() }}</p>
-  }
   @if (mensaje()) {
-    <p class="bandeja__mensaje">{{ mensaje() }}</p>
-  }
-
-  <h3>Reportes por estado</h3>
-  <table class="bandeja__tabla">
-    <thead>
-      <tr>
-        <th>Estado</th>
-        <th>Cantidad</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (reporte of reportes(); track reporte.estado) {
-        <tr>
-          <td>{{ reporte.estado }}</td>
-          <td>{{ reporte.cantidad }}</td>
-        </tr>
-      }
-    </tbody>
-  </table>
-
-  <h3>Expedientes</h3>
-  <div class="bandeja__lista">
-    @for (expediente of expedientes(); track expediente.id) {
-      <div class="bandeja__fila">
-        <span>{{ expediente.empresaNombre }} - {{ expediente.estado }}</span>
-        <button type="button" (click)="seleccionar(expediente)">Ver</button>
-      </div>
-    }
-  </div>
-
-  @if (seleccionado()) {
-    <div class="bandeja__panel">
-      <h2>{{ seleccionado()!.empresaNombre }}</h2>
-      <p>Estado: <span class="bandeja__estado">{{ seleccionado()!.estado }}</span></p>
-
-      @switch (seleccionado()!.estado) {
-        @case ('Derivado') {
-          <label>
-            Docente a asignar (id) - carga actual entre parentesis
-            <select (change)="docenteElegido.set($any($event.target).value)">
-              <option value="">Seleccione...</option>
-              @for (carga of cargaDocentes(); track carga.docenteId) {
-                <option [value]="carga.docenteId" [selected]="carga.docenteId === docenteElegido()">
-                  {{ carga.docenteId }} ({{ carga.expedientesActivos }} activos)
-                </option>
-              }
-            </select>
-          </label>
-          <div class="bandeja__acciones">
-            <button type="button" (click)="asignar()">Asignar docente</button>
-          </div>
-        }
-        @case ('EnVerificacionPresidente') {
-          <label>
-            <input type="checkbox" [checked]="conforme()" (change)="conforme.set($any($event.target).checked)" />
-            El informe de evaluacion es conforme
-          </label>
-
-          @if (!conforme()) {
-            <label>
-              Motivo de la no conformidad (regresa al docente)
-              <textarea (input)="motivoNoConforme.set($any($event.target).value)"></textarea>
-            </label>
-          } @else {
-            <label>
-              Docente cofirmante (solo si el resultado del docente fue Correcto, doble firma RN-14)
-              <select (change)="docenteCofirmante.set($any($event.target).value)">
-                <option value="">Sin cofirmante</option>
-                @for (carga of cargaDocentes(); track carga.docenteId) {
-                  <option [value]="carga.docenteId">{{ carga.docenteId }}</option>
-                }
-              </select>
-            </label>
-          }
-
-          <div class="bandeja__acciones">
-            <button type="button" (click)="verificarEvaluacion()">Registrar verificacion</button>
-          </div>
-        }
-      }
-
-      <h3>Historial</h3>
-      <table class="bandeja__tabla">
-        <thead>
-          <tr>
-            <th>Fecha</th>
-            <th>Accion</th>
-            <th>Estado</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of historial(); track item.fechaHora) {
-            <tr>
-              <td>{{ item.fechaHora | date: 'short' }}</td>
-              <td>{{ item.accion }}</td>
-              <td>{{ item.estadoNuevo }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+    <div class="alert alert-success py-2 d-flex justify-content-between align-items-center">
+      <span>{{ mensaje() }}</span>
+      <button type="button" class="btn-close" aria-label="Cerrar aviso" (click)="mensaje.set(null)"></button>
     </div>
   }
+
+  @if (seleccionado(); as expediente) {
+    <!-- Detalle del expediente: reemplaza la lista; "Volver" o Esc regresa a ella. -->
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <button type="button" class="btn btn-outline-secondary" (click)="cerrarDetalle()">&larr; Volver a {{ vistaActual().titulo.toLowerCase() }}</button>
+      <span class="text-body-secondary small">(o presiona Esc)</span>
+    </div>
+
+    @if (error()) {
+      <div class="alert alert-danger py-2">{{ error() }}</div>
+    }
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h4 mb-0">{{ nombreExpediente(expediente) }}</h2>
+        <button type="button" class="btn-close" aria-label="Cerrar expediente" (click)="cerrarDetalle()"></button>
+      </div>
+      <div class="card-body">
+        <p>Estado: <span class="badge text-bg-primary">{{ nombreEstado(expediente) }}</span></p>
+        <app-archivos-expediente [expediente]="expediente" />
+        <app-evaluaciones-expediente [expediente]="expediente" />
+
+        @switch (expediente.estado) {
+          @case ('Derivado') {
+            <app-asignacion-docente [expediente]="expediente" (asignado)="alAsignar($event)" />
+          }
+          @case ('EnVerificacionPresidente') {
+            @let aprobacion = evaluacionVigente()?.resultado === 'Conforme';
+            <div class="form-check mb-3">
+              <input id="pre-conforme" class="form-check-input" type="checkbox" [checked]="conforme()" (change)="conforme.set($any($event.target).checked)" />
+              <label class="form-check-label" for="pre-conforme">
+                {{ aprobacion ? 'Estoy conforme con el informe de aprobación del docente' : 'Estoy conforme con las observaciones del docente' }}
+              </label>
+            </div>
+
+            @if (!conforme()) {
+              <div class="mb-3 formulario-angosto">
+                <label class="form-label" for="pre-motivo">Motivo de la no conformidad (regresa al docente)</label>
+                <textarea id="pre-motivo" class="form-control" rows="3" (input)="motivoNoConforme.set($any($event.target).value)"></textarea>
+              </div>
+            } @else if (aprobacion) {
+              <p class="small text-body-secondary formulario-angosto">
+                Al aprobar firmas, en nombre de la comisión, el informe de aprobación que firmó el docente evaluador (RN-14).
+                Te llegará un código de 6 dígitos al correo para confirmar tu firma.
+              </p>
+            }
+
+            <div class="d-flex gap-2 mb-3">
+              @if (!conforme()) {
+                <button type="button" class="btn btn-outline-danger" (click)="verificarEvaluacion()">Devolver al docente</button>
+              } @else if (aprobacion) {
+                <button type="button" class="btn btn-success" (click)="verificarEvaluacion()">Firmar en nombre de la comisión</button>
+              } @else {
+                <button type="button" class="btn btn-primary" (click)="verificarEvaluacion()">Confirmar observaciones</button>
+              }
+            </div>
+          }
+        }
+
+        <h3 class="h5 mt-4">Historial</h3>
+        <table class="table table-sm table-bordered">
+          <thead class="table-light">
+            <tr>
+              <th>Fecha</th>
+              <th>Acción</th>
+              <th>Estado</th>
+              <th>Observación</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of historial(); track $index) {
+              <tr>
+                <td>{{ item.fechaHora | date: 'short' }}</td>
+                <td>{{ item.accion }}</td>
+                <td>{{ item.estadoNuevo }}</td>
+                <td class="text-pre">{{ item.detalle ?? '' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else {
+    <h1 class="h3">{{ vistaActual().titulo }}</h1>
+    <p class="text-body-secondary">{{ vistaActual().descripcion }}</p>
+    @if (error()) {
+      <div class="alert alert-danger py-2">{{ error() }}</div>
+    }
+    <app-lista-expedientes [expedientes]="enVista()" [antiguosPrimero]="!!vistaActual().antiguosPrimero" [paginado]="!!vistaActual().todos"
+                           [leyenda]="leyenda()" [claseFila]="claseFila()" [requiereAccion]="requiereAccion"
+                           [nombreEstado]="nombreEstado" (abrir)="seleccionar($event)" />
+  }
 </section>
+
+@if (firma(); as f) {
+  <app-firma-codigo titulo="Firmar el informe de aprobación" textoFirmar="Firmar"
+                    descripcion="Con este código firmas, en nombre de la comisión, el informe de aprobación del docente evaluador."
+                    [correo]="f.correo" [vigenciaMinutos]="f.vigenciaMinutos" [procesando]="firmando()" [error]="errorFirma()"
+                    (firmar)="firmarAprobacion($event)" (cancelar)="cancelarFirma()" (reenviar)="solicitarCodigo()" />
+}

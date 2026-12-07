@@ -1,28 +1,43 @@
-<div class="login">
-  <h1>Iniciar sesion</h1>
+<div class="acceso acceso--angosto card shadow-sm">
+  <div class="card-body p-4">
+    <h1 class="h4 mb-3">Iniciar sesion</h1>
 
-  <form [formGroup]="formulario" (ngSubmit)="iniciarSesion()">
-    <label>
-      Codigo
-      <input type="text" formControlName="codigo" autocomplete="username" />
-    </label>
+    <form [formGroup]="formulario" (ngSubmit)="iniciarSesion()">
+      <div class="mb-3">
+        <label class="form-label" for="login-codigo">Codigo</label>
+        <input id="login-codigo" class="form-control" type="text" formControlName="codigo" autocomplete="username" />
+      </div>
 
-    <label>
-      Contrasena
-      <input type="password" formControlName="contrasena" autocomplete="current-password" />
-    </label>
+      <div class="mb-3">
+        <label class="form-label" for="login-contrasena">Contrasena</label>
+        <div class="input-group">
+          <input id="login-contrasena" class="form-control" [type]="mostrarContrasena() ? 'text' : 'password'" formControlName="contrasena" autocomplete="current-password" />
+          <button type="button" class="btn btn-outline-secondary" (click)="mostrarContrasena.set(!mostrarContrasena())" [attr.aria-label]="mostrarContrasena() ? 'Ocultar contrasena' : 'Mostrar contrasena'">
+            @if (!mostrarContrasena()) {
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            } @else {
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            }
+          </button>
+        </div>
+      </div>
 
-    @if (mensajeError()) {
-      <p class="login__error">{{ mensajeError() }}</p>
-    }
+      @if (sesionExpirada && !mensajeError()) {
+        <div class="alert alert-warning py-2 small">Tu sesion expiro. Vuelve a iniciar sesion.</div>
+      }
 
-    <button type="submit" [disabled]="formulario.invalid || enviando()">
-      {{ enviando() ? 'Ingresando...' : 'Ingresar' }}
-    </button>
-  </form>
+      @if (mensajeError()) {
+        <div class="alert alert-danger py-2 small">{{ mensajeError() }}</div>
+      }
 
-  <div class="login__enlaces">
-    <a href="/registrarse">Registrarse</a>
-    <a href="/recuperar">Olvide mi contrasena</a>
+      <button type="submit" class="btn btn-primary w-100" [disabled]="formulario.invalid || enviando()">
+        {{ enviando() ? 'Ingresando...' : 'Ingresar' }}
+      </button>
+    </form>
+
+    <div class="d-flex flex-column gap-2 mt-3 small text-center">
+      <a href="/registrarse">Registrarse</a>
+      <a href="/recuperar">Olvide mi contrasena</a>
+    </div>
   </div>
 </div>

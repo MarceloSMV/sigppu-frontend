@@ -1,0 +1,74 @@
+@if (cargado()) {
+  @if (elegida(); as evaluacion) {
+    <div class="card mb-3">
+      <div class="card-header d-flex flex-wrap align-items-center gap-2 py-2">
+        <strong class="me-auto">Evaluación de la comisión</strong>
+        @if (evaluaciones().length > 1) {
+          <select class="form-select form-select-sm w-auto" aria-label="Evaluación a mostrar"
+                  (change)="elegidaId.set($any($event.target).value)">
+            @for (e of evaluaciones(); track e.id) {
+              <option [value]="e.id" [selected]="e.id === evaluacion.id">Evaluación {{ e.numero }} ({{ e.fechaEmision | date: 'dd/MM/yyyy' }})</option>
+            }
+          </select>
+        }
+      </div>
+      <div class="card-body">
+        <p class="small mb-2">
+          Evaluación {{ evaluacion.numero }} de <strong>{{ evaluacion.docente }}</strong>, emitida el
+          {{ evaluacion.fechaEmision | date: 'dd/MM/yyyy HH:mm' }}.
+          <span class="badge ms-1" [class]="evaluacion.resultado === 'Observado' ? 'text-bg-warning' : 'text-bg-success'">
+            {{ evaluacion.resultado === 'Observado' ? cantidadObservados() + ' punto(s) observado(s)' : 'Conforme' }}
+          </span>
+          <span class="text-body-secondary ms-1">· {{ estadoVerificacion(evaluacion) }}</span>
+        </p>
+        @if (evaluacion.motivoDevolucion) {
+          <div class="alert alert-secondary py-1 px-2 small">
+            <strong>Motivo del presidente:</strong> <span class="text-pre">{{ evaluacion.motivoDevolucion }}</span>
+          </div>
+        }
+
+        @if (evaluacion.informeDocenteNombre) {
+          <div class="alert alert-success py-2 px-2 small d-flex flex-wrap align-items-center gap-2">
+            <span class="me-auto">
+              <strong>Informe de aprobación del docente:</strong> {{ evaluacion.informeDocenteNombre }}
+              <span class="text-body-secondary">(firmado por {{ evaluacion.docente }} el {{ evaluacion.fechaEmision | date: 'dd/MM/yyyy HH:mm' }})</span>
+            </span>
+            <button type="button" class="btn btn-sm btn-outline-success" (click)="verInformeDocente(evaluacion)">Ver</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="descargarInformeDocente(evaluacion)">Descargar</button>
+          </div>
+        }
+
+        @for (punto of puntosVisibles(); track punto.puntoEstructuraId) {
+          <div class="border-start border-3 ps-2 mb-2" [class]="punto.resultado === 'Observado' ? 'border-warning' : 'border-success'">
+            <div class="small fw-semibold">
+              {{ punto.puntoCodigo }} - {{ punto.puntoTitulo }}
+              <span class="badge ms-1" [class]="punto.resultado === 'Observado' ? 'text-bg-warning' : 'text-bg-success'">{{ punto.resultado }}</span>
+            </div>
+            @if (punto.resultado === 'Observado') {
+              <div class="small text-pre">{{ punto.justificacion }}</div>
+            }
+          </div>
+        } @empty {
+          <p class="small text-body-secondary mb-2">Todos los puntos están correctos.</p>
+        }
+
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+          @if (cantidadObservados() > 0) {
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="verEnWord()">Ver informe con observaciones</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="descargar()">Descargar .docx con observaciones</button>
+          }
+          <div class="form-check form-check-inline ms-auto mb-0">
+            <input class="form-check-input" type="checkbox" [id]="'eval-correctos-' + evaluacion.id"
+                   [checked]="mostrarCorrectos()" (change)="mostrarCorrectos.set($any($event.target).checked)" />
+            <label class="form-check-label small" [for]="'eval-correctos-' + evaluacion.id">Mostrar también los correctos</label>
+          </div>
+        </div>
+        @if (error()) {
+          <div class="alert alert-warning py-1 px-2 small mt-2 mb-0">{{ error() }}</div>
+        }
+      </div>
+    </div>
+  } @else if (sinEvaluaciones()) {
+    <p class="small text-body-secondary">{{ sinEvaluaciones() }}</p>
+  }
+}

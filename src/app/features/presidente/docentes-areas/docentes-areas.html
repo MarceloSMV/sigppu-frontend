@@ -1,0 +1,137 @@
+<section>
+  <h1 class="h3">Docentes y áreas de especialización</h1>
+  <p class="text-body-secondary">
+    Las áreas de este catálogo son las que usa la IA para clasificar los informes y las que sirven para sugerir al docente
+    evaluador. "Otro" se usa cuando ninguna corresponde y no se puede desactivar.
+  </p>
+
+  @if (error()) {
+    <div class="alert alert-danger py-2 d-flex justify-content-between align-items-center">
+      <span>{{ error() }}</span>
+      <button type="button" class="btn-close" aria-label="Cerrar aviso" (click)="error.set(null)"></button>
+    </div>
+  }
+  @if (mensaje()) {
+    <div class="alert alert-success py-2 d-flex justify-content-between align-items-center">
+      <span>{{ mensaje() }}</span>
+      <button type="button" class="btn-close" aria-label="Cerrar aviso" (click)="mensaje.set(null)"></button>
+    </div>
+  }
+
+  <!-- Catalogo de areas -->
+  <h2 class="h5 mt-3">Áreas de especialización</h2>
+  <div class="table-responsive">
+    <table class="table table-sm table-bordered align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Nombre</th>
+          <th>Descripción</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (area of catalogo(); track area.codigo) {
+          <tr [class.text-body-secondary]="!area.activa">
+            @if (editando() === area.codigo) {
+              <td>
+                <input class="form-control form-control-sm" maxlength="80" [attr.aria-label]="'Nombre de ' + area.nombre"
+                       [value]="editNombre()" (input)="editNombre.set($any($event.target).value)" />
+              </td>
+              <td>
+                <textarea class="form-control form-control-sm" rows="2" maxlength="300" [attr.aria-label]="'Descripción de ' + area.nombre"
+                          [value]="editDescripcion()" (input)="editDescripcion.set($any($event.target).value)"></textarea>
+              </td>
+              <td></td>
+              <td class="text-end text-nowrap">
+                <button type="button" class="btn btn-sm btn-primary me-1" (click)="guardarEdicion(area)" [disabled]="!editNombre().trim()">Guardar</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="editando.set(null)">Cancelar</button>
+              </td>
+            } @else {
+              <td>{{ area.nombre }}</td>
+              <td class="small">{{ area.descripcion }}</td>
+              <td>
+                <span class="badge" [class]="area.activa ? 'text-bg-success' : 'text-bg-secondary'">{{ area.activa ? 'Activa' : 'Desactivada' }}</span>
+              </td>
+              <td class="text-end text-nowrap">
+                <button type="button" class="btn btn-sm btn-outline-primary me-1" (click)="iniciarEdicion(area)">Editar</button>
+                @if (!area.esOtro) {
+                  <button type="button" class="btn btn-sm" [class]="area.activa ? 'btn-outline-danger' : 'btn-outline-success'"
+                          (click)="cambiarEstado(area)">{{ area.activa ? 'Desactivar' : 'Activar' }}</button>
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <h3 class="h6">Agregar especialización</h3>
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-4">
+          <label class="form-label small mb-1" for="area-nueva-nombre">Nombre</label>
+          <input id="area-nueva-nombre" class="form-control" maxlength="80" placeholder="Ej. Inteligencia artificial"
+                 [value]="nuevoNombre()" (input)="nuevoNombre.set($any($event.target).value)" />
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label small mb-1" for="area-nueva-descripcion">Descripción</label>
+          <input id="area-nueva-descripcion" class="form-control" maxlength="300"
+                 placeholder="Qué actividades de prácticas corresponden a esta área"
+                 [value]="nuevaDescripcion()" (input)="nuevaDescripcion.set($any($event.target).value)" />
+        </div>
+        <div class="col-12 col-md-2">
+          <button type="button" class="btn btn-primary w-100" (click)="abrirConfirmacion()" [disabled]="!nuevoNombre().trim()">Agregar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Areas de cada docente -->
+  <h2 class="h5">Áreas de los docentes de la comisión</h2>
+  <div class="table-responsive">
+    <table class="table table-sm table-bordered align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Docente</th>
+          @for (area of areas(); track area.codigo) {
+            <th class="text-center small" [title]="area.descripcion">{{ area.nombre }}</th>
+          }
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (docente of docentes(); track docente.id) {
+          <tr>
+            <td>
+              {{ docente.nombre }}
+              @if (docente.codigo) {
+                <div class="small text-body-secondary">{{ docente.codigo }}</div>
+              }
+            </td>
+            @for (area of areas(); track area.codigo) {
+              <td class="text-center">
+                <input class="form-check-input" type="checkbox" [attr.aria-label]="docente.nombre + ': ' + area.nombre"
+                       [checked]="marcada(docente.id, area.codigo)"
+                       (change)="alternar(docente.id, area.codigo, $any($event.target).checked)" />
+              </td>
+            }
+            <td class="text-end">
+              <button type="button" class="btn btn-sm btn-primary" (click)="guardar(docente)"
+                      [disabled]="!tieneCambios(docente) || guardando() === docente.id">Guardar</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td [attr.colspan]="areas().length + 2" class="text-body-secondary">No hay una comisión vigente con docentes.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+@if (confirmando()) {
+  <app-confirmar-area [nombreInicial]="nuevoNombre().trim()" [descripcionInicial]="nuevaDescripcion().trim()"
+                      [procesando]="procesando()" (aceptar)="crearArea($event)" (cancelar)="confirmando.set(false)" />
+}

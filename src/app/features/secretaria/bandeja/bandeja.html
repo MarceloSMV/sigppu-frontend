@@ -1,104 +1,167 @@
 <section class="bandeja">
-  <h1>Bandeja de Secretaria</h1>
-  <p>Bienvenido(a), {{ sesion.usuario()?.nombres }}.</p>
-
-  @if (error()) {
-    <p class="bandeja__error">{{ error() }}</p>
-  }
   @if (mensaje()) {
-    <p class="bandeja__mensaje">{{ mensaje() }}</p>
+    <div class="alert alert-success py-2 d-flex justify-content-between align-items-center">
+      <span>{{ mensaje() }}</span>
+      <button type="button" class="btn-close" aria-label="Cerrar aviso" (click)="mensaje.set(null)"></button>
+    </div>
   }
 
-  <h3>Reportes por estado</h3>
-  <table class="bandeja__tabla">
-    <thead>
-      <tr>
-        <th>Estado</th>
-        <th>Cantidad</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (reporte of reportes(); track reporte.estado) {
-        <tr>
-          <td>{{ reporte.estado }}</td>
-          <td>{{ reporte.cantidad }}</td>
-        </tr>
-      }
-    </tbody>
-  </table>
+  @if (seleccionado(); as expediente) {
+    <!-- Detalle del expediente: reemplaza la lista; "Volver" o Esc regresa a ella. -->
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <button type="button" class="btn btn-outline-secondary" (click)="cerrarDetalle()">&larr; Volver a {{ titulo().toLowerCase() }}</button>
+      <span class="text-body-secondary small">(o presiona Esc)</span>
+    </div>
 
-  <h3>Expedientes</h3>
-  <div class="bandeja__lista">
-    @for (expediente of expedientes(); track expediente.id) {
-      <div class="bandeja__fila">
-        <span>{{ expediente.empresaNombre }} - {{ expediente.estado }}</span>
-        <button type="button" (click)="seleccionar(expediente)">Ver</button>
+    @if (error()) {
+      <div class="alert alert-danger py-2">{{ error() }}</div>
+    }
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h4 mb-0">{{ nombreExpediente(expediente) }}</h2>
+        <button type="button" class="btn-close" aria-label="Cerrar expediente" (click)="cerrarDetalle()"></button>
+      </div>
+      <div class="card-body">
+        <p>Estado: <span class="badge text-bg-primary">{{ expediente.estado }}</span></p>
+        <app-archivos-expediente [expediente]="expediente" [permitirDescarga]="true" />
+        <app-evaluaciones-expediente [expediente]="expediente" />
+
+        @switch (expediente.estado) {
+          @case ('Observado') {
+            @if (!expediente.devolucionPorNotificar) {
+              <div class="alert alert-info py-2">
+                Ya se notificó la devolución al estudiante. Se espera su versión corregida, que vuelve directo al mismo docente.
+              </div>
+            } @else {
+            <div class="mb-3 formulario-angosto">
+              <label class="form-label" for="sec-plazo">Plazo de subsanación en días hábiles (opcional, se usa el parámetro configurado por defecto)</label>
+              <input id="sec-plazo" class="form-control" type="number" min="1" (input)="plazoDiasHabiles.set($any($event.target).valueAsNumber || null)" />
+            </div>
+            <div class="d-flex gap-2 mb-3">
+              <button type="button" class="btn btn-primary" (click)="registrarDevolucion()">Notificar devolución al estudiante</button>
+            </div>
+            }
+          }
+          @case ('Aprobado') {
+            <!-- Cambio #45: la constancia la elabora y firma la escuela; aqui solo se avisa al estudiante que la recoja. -->
+            <div class="alert alert-success py-2">
+              La comisión aprobó el informe: el informe de aprobación está firmado por el docente evaluador y el presidente.
+              Cuando la escuela te entregue la constancia firmada, avisa al estudiante para que venga a recogerla.
+            </div>
+            <div class="d-flex gap-2 mb-3">
+              <button type="button" class="btn btn-success" (click)="notificarRecojoConstancia()" [disabled]="procesando()">
+                Notificar recojo de constancia
+              </button>
+            </div>
+          }
+        }
+
+        <h3 class="h5 mt-4">Historial</h3>
+        <table class="table table-sm table-bordered">
+          <thead class="table-light">
+            <tr>
+              <th>Fecha</th>
+              <th>Acción</th>
+              <th>Estado</th>
+              <th>Observación</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of historial(); track $index) {
+              <tr>
+                <td>{{ item.fechaHora | date: 'short' }}</td>
+                <td>{{ item.accion }}</td>
+                <td>{{ item.estadoNuevo }}</td>
+                <td class="text-pre">{{ item.detalle ?? '' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (expediente.estado === 'Presentado' || expediente.estado === 'Recibido') {
+        <!-- Recepcion (RF-13 + RF-14): dos acciones al pie del expediente. -->
+        <div class="card-footer bg-light">
+          @if (devolviendo()) {
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="sec-motivo">Observaciones de la devolución</label>
+              <textarea id="sec-motivo" class="form-control" rows="4" placeholder="Indica qué documentos faltan o deben corregirse."
+                        [value]="motivoDevolucion()" (input)="motivoDevolucion.set($any($event.target).value)"></textarea>
+              <div class="form-text">El estudiante recibirá estas observaciones por correo y las verá en su expediente.</div>
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+              <button type="button" class="btn btn-outline-secondary" (click)="cancelarDevolucion()" [disabled]="procesando()">Cancelar</button>
+              <button type="button" class="btn btn-danger" (click)="devolverPorIncompleto()"
+                      [disabled]="procesando() || !motivoDevolucion().trim()">Confirmar devolución</button>
+            </div>
+          } @else {
+            <div class="d-flex justify-content-end gap-2">
+              @if (expediente.estado === 'Presentado') {
+                <button type="button" class="btn btn-outline-danger" (click)="iniciarDevolucion()" [disabled]="procesando()">Devolver</button>
+              }
+              <button type="button" class="btn btn-success" (click)="abrirDialogoAceptar()" [disabled]="procesando()">Aceptar</button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    @if (dialogoAceptar()) {
+      <div class="modal-backdrop fade show"></div>
+      <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sec-dialogo-titulo"
+           (click)="cerrarDialogoAceptar()">
+        <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h2 class="modal-title h5" id="sec-dialogo-titulo">Aceptar expediente</h2>
+              <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrarDialogoAceptar()"></button>
+            </div>
+            <div class="modal-body">
+              <p>Vas a aceptar el expediente de <strong>{{ nombreExpediente(expediente) }}</strong> como completo.</p>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="sec-confirma"
+                       [checked]="confirmaEnvio()" (change)="confirmaEnvio.set($any($event.target).checked)" />
+                <label class="form-check-label" for="sec-confirma">
+                  Entiendo que esta acción enviará el expediente al presidente de la comisión.
+                </label>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary" (click)="cerrarDialogoAceptar()">Cancelar</button>
+              <button type="button" class="btn btn-success" (click)="aceptar()" [disabled]="!confirmaEnvio() || procesando()">
+                Enviar al presidente
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     }
-  </div>
+  } @else {
+    <h1 class="h3">{{ titulo() }}</h1>
+    <p class="text-body-secondary">{{ descripcion() }}</p>
 
-  @if (seleccionado()) {
-    <div class="bandeja__panel">
-      <h2>{{ seleccionado()!.empresaNombre }}</h2>
-      <p>Estado: <span class="bandeja__estado">{{ seleccionado()!.estado }}</span></p>
-
-      @switch (seleccionado()!.estado) {
-        @case ('Presentado') {
-          <div class="bandeja__acciones">
-            <button type="button" (click)="recepcionar()">Recepcionar</button>
-          </div>
-          <label>
-            Motivo de devolucion (si esta incompleto)
-            <textarea (input)="motivoDevolucion.set($any($event.target).value)"></textarea>
-          </label>
-          <div class="bandeja__acciones">
-            <button type="button" (click)="devolverPorIncompleto()">Devolver al estudiante</button>
-          </div>
-        }
-        @case ('Recibido') {
-          <label>
-            Referencia documental (opcional)
-            <input type="text" (input)="referenciaDocumental.set($any($event.target).value)" />
-          </label>
-          <div class="bandeja__acciones">
-            <button type="button" (click)="derivar()">Derivar al presidente de comision</button>
-          </div>
-        }
-        @case ('Observado') {
-          <label>
-            Plazo de subsanacion en dias habiles (opcional, se usa el parametro configurado por defecto)
-            <input type="number" min="1" (input)="plazoDiasHabiles.set($any($event.target).valueAsNumber || null)" />
-          </label>
-          <div class="bandeja__acciones">
-            <button type="button" (click)="registrarDevolucion()">Notificar devolucion al estudiante</button>
-          </div>
-        }
-        @case ('Aprobado') {
-          <div class="bandeja__acciones">
-            <button type="button" (click)="emitirConstancia()">Emitir constancia</button>
-          </div>
-        }
-      }
-
-      <h3>Historial</h3>
-      <table class="bandeja__tabla">
-        <thead>
+    @if (esReportes()) {
+      <table class="table table-sm table-bordered w-auto">
+        <thead class="table-light">
           <tr>
-            <th>Fecha</th>
-            <th>Accion</th>
             <th>Estado</th>
+            <th class="text-end">Cantidad</th>
           </tr>
         </thead>
         <tbody>
-          @for (item of historial(); track item.fechaHora) {
+          @for (reporte of reportes(); track reporte.estado) {
             <tr>
-              <td>{{ item.fechaHora | date: 'short' }}</td>
-              <td>{{ item.accion }}</td>
-              <td>{{ item.estadoNuevo }}</td>
+              <td>{{ reporte.estado }}</td>
+              <td class="text-end">{{ reporte.cantidad }}</td>
             </tr>
           }
         </tbody>
       </table>
-    </div>
+    } @else if (vistaActual(); as v) {
+      <app-lista-expedientes [expedientes]="enVista()" [antiguosPrimero]="!!v.antiguosPrimero" [paginado]="!!v.todos"
+                             [leyenda]="leyenda()" [claseFila]="claseFila()" [requiereAccion]="requiereAccion"
+                             [nombreEstado]="nombreEstado" (abrir)="seleccionar($event)" />
+    }
   }
 </section>

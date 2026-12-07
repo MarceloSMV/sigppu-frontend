@@ -7,7 +7,6 @@ import { AuthPuerto } from '../../core/auth/auth.puerto';
 @Component({
   imports: [CommonModule, ReactiveFormsModule],
   selector: 'app-recuperar',
-  styleUrl: './recuperar.scss',
   templateUrl: './recuperar.html',
 })
 export class Recuperar {
@@ -20,7 +19,7 @@ export class Recuperar {
   readonly esConfirmacion = signal(this.token !== null);
 
   readonly formularioSolicitar = this.constructorFormulario.group({
-    correo: ['', [Validators.required, Validators.email]],
+    codigo: ['', [Validators.required]],
   });
 
   readonly formularioConfirmar = this.constructorFormulario.group({
@@ -31,21 +30,23 @@ export class Recuperar {
   readonly enviando = signal(false);
   readonly mensajeError = signal<string | null>(null);
   readonly mensajeExito = signal<string | null>(null);
+  readonly mostrarNuevaContrasena = signal(false);
+  readonly mostrarConfirmarContrasena = signal(false);
 
   solicitar(): void {
     if (this.formularioSolicitar.invalid) {
       return;
     }
 
-    const { correo } = this.formularioSolicitar.getRawValue();
+    const { codigo } = this.formularioSolicitar.getRawValue();
     this.enviando.set(true);
     this.mensajeError.set(null);
     this.mensajeExito.set(null);
 
-    this.auth.solicitarRecuperacion(correo!).subscribe({
+    this.auth.solicitarRecuperacion(codigo!.trim()).subscribe({
       next: () => {
         this.enviando.set(false);
-        this.mensajeExito.set('Si el correo existe, recibirás un enlace de recuperacion.');
+        this.mensajeExito.set('Si el código corresponde a una cuenta activa, recibirás un enlace de recuperación en su correo.');
       },
       error: (respuesta) => {
         this.enviando.set(false);

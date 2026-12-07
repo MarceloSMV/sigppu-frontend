@@ -1,12 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SesionService } from '../../core/auth/sesion.service';
 
 @Component({
   imports: [ReactiveFormsModule],
   selector: 'app-login',
-  styleUrl: './login.scss',
   templateUrl: './login.html',
 })
 export class Login {
@@ -21,6 +20,8 @@ export class Login {
 
   readonly enviando = signal(false);
   readonly mensajeError = signal<string | null>(null);
+  readonly sesionExpirada = inject(ActivatedRoute).snapshot.queryParamMap.get('sesion') === 'expirada';
+  readonly mostrarContrasena = signal(false);
 
   iniciarSesion(): void {
     if (this.formulario.invalid) {

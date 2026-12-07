@@ -1,0 +1,156 @@
+<div class="card mb-3">
+  <div class="card-header fw-semibold">Asignar docente evaluador</div>
+  <div class="card-body">
+    @if (error()) {
+      <div class="alert alert-danger py-2">{{ error() }}</div>
+    }
+
+    @if (reiterativo()) {
+      <div class="alert alert-info py-2">
+        Estudiante reiterativo: se preselecciona al docente que evaluó su informe anterior (RN-08).
+      </div>
+    }
+
+    <!-- Especialidad de las practicas -->
+    <h3 class="h6">Especialización de las prácticas</h3>
+    @if (clasificacion(); as c) {
+      @if (!corrigiendo()) {
+        <p class="mb-1">
+          <span class="badge text-bg-primary fs-6">{{ nombreArea(c.areaPrincipal) }}</span>
+          @if (c.areaSecundaria) {
+            <span class="badge text-bg-secondary ms-1">{{ nombreArea(c.areaSecundaria) }}</span>
+          }
+          <span class="badge ms-2" [class]="c.origen === 'IA' ? 'text-bg-info' : 'text-bg-warning'">
+            {{ c.origen === 'IA' ? 'Sugerida por IA' : 'Corregida por la presidencia' }}
+          </span>
+        </p>
+        @if (c.justificacion) {
+          <p class="small text-body-secondary mb-2">{{ c.justificacion }}</p>
+        }
+        @if (c.origen === 'Presidente' && c.areaPrincipalIA !== c.areaPrincipal) {
+          <p class="small text-body-secondary mb-2">La IA había sugerido: {{ nombreArea(c.areaPrincipalIA) }}.</p>
+        }
+        @if (c.areaSugeridaNombre) {
+          <!-- Ninguna area del catalogo corresponde: la IA propone una nueva (cambio #38). -->
+          <div class="alert alert-info py-2 small">
+            <div class="fw-semibold">La IA sugiere agregar la especialización "{{ c.areaSugeridaNombre }}"</div>
+            @if (c.areaSugeridaDescripcion) {
+              <div class="mb-2">{{ c.areaSugeridaDescripcion }}</div>
+            }
+            <button type="button" class="btn btn-sm btn-primary" (click)="confirmandoArea.set(true)">
+              Crear esta especialización y usarla para este informe
+            </button>
+          </div>
+        }
+      }
+    } @else if (!corrigiendo()) {
+      <p class="small text-body-secondary mb-2">
+        Aún no se determinó el área. La IA puede leer el informe (sin carátula ni datos personales) y proponerla.
+      </p>
+    }
+
+    @if (corrigiendo()) {
+      <div class="row g-2 align-items-end mb-2">
+        <div class="col-12 col-md-5">
+          <label class="form-label small mb-1" for="asig-principal">Área principal</label>
+          <select id="asig-principal" class="form-select form-select-sm" (change)="areaPrincipal.set($any($event.target).value)">
+            <option value="">Elige...</option>
+            @for (area of areas(); track area.codigo) {
+              <option [value]="area.codigo" [selected]="area.codigo === areaPrincipal()">{{ area.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-12 col-md-5">
+          <label class="form-label small mb-1" for="asig-secundaria">Área secundaria (opcional)</label>
+          <select id="asig-secundaria" class="form-select form-select-sm" (change)="areaSecundaria.set($any($event.target).value)">
+            <option value="">Ninguna</option>
+            @for (area of areas(); track area.codigo) {
+              <option [value]="area.codigo" [selected]="area.codigo === areaSecundaria()">{{ area.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-1">
+          <button type="button" class="btn btn-sm btn-primary" (click)="guardarCorreccion()">Guardar</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="corrigiendo.set(false)">Cancelar</button>
+        </div>
+      </div>
+    } @else {
+      <div class="d-flex gap-2 mb-3">
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="analizar()" [disabled]="analizando()">
+          @if (analizando()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Analizando el informe...
+          } @else {
+            {{ clasificacion() ? 'Volver a analizar con IA' : 'Analizar con IA' }}
+          }
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="iniciarCorreccion()" [disabled]="analizando()">
+          {{ clasificacion() ? 'Corregir área' : 'Elegir área manualmente' }}
+        </button>
+      </div>
+    }
+    @if (aviso()) {
+      <div class="alert alert-warning py-2 small">{{ aviso() }}</div>
+    }
+
+    <!-- Lista ordenada de docentes -->
+    <h3 class="h6 mt-3">Docentes de la comisión</h3>
+    <p class="small text-body-secondary mb-2">
+      @if (clasificacion()) {
+        Ordenados por afinidad con el área del informe y, a igual afinidad, por menor carga. ⭐ = sugerido.
+      } @else {
+        Ordenados por menor carga. Analiza el informe para ordenarlos también por especialidad.
+      }
+    </p>
+    <table class="table table-sm table-hover align-middle">
+      <thead class="table-light">
+        <tr>
+          <th></th>
+          <th>Docente</th>
+          <th>Áreas</th>
+          @if (clasificacion()) {
+            <th>Afinidad</th>
+          }
+          <th class="text-end">Expedientes activos</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (docente of docentes(); track docente.docenteId) {
+          <tr [class.table-primary]="docente.docenteId === docenteElegido()" (click)="docenteElegido.set(docente.docenteId)" role="button">
+            <td>
+              <input class="form-check-input" type="radio" name="asig-docente" [attr.aria-label]="docente.nombre"
+                     [checked]="docente.docenteId === docenteElegido()" (change)="docenteElegido.set(docente.docenteId)" />
+            </td>
+            <td>
+              @if (docente.sugerido) {
+                <span title="Sugerido">⭐</span>
+              }
+              {{ docente.nombre }}
+            </td>
+            <td>
+              @for (codigo of docente.areas; track codigo) {
+                <span class="badge me-1" [class]="esAreaDelInforme(codigo) ? 'text-bg-success' : 'text-bg-light border'">{{ nombreArea(codigo) }}</span>
+              } @empty {
+                <span class="small text-body-secondary">Sin áreas registradas</span>
+              }
+            </td>
+            @if (clasificacion()) {
+              <td class="small">{{ textoCoincidencia(docente.coincidencia) }}</td>
+            }
+            <td class="text-end">{{ docente.expedientesActivos }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="text-body-secondary">No hay docentes en la comisión vigente.</td></tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="d-flex justify-content-end">
+      <button type="button" class="btn btn-primary" (click)="asignar()" [disabled]="!docenteElegido() || asignando()">Asignar docente</button>
+    </div>
+  </div>
+</div>
+
+@if (confirmandoArea() && clasificacion(); as c) {
+  <app-confirmar-area [nombreInicial]="c.areaSugeridaNombre ?? ''" [descripcionInicial]="c.areaSugeridaDescripcion ?? ''"
+                      [procesando]="creandoArea()" (aceptar)="crearAreaSugerida($event)" (cancelar)="confirmandoArea.set(false)" />
+}

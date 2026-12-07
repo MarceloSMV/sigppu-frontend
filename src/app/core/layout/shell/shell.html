@@ -1,24 +1,40 @@
-<header class="cabecera">
-  <span class="cabecera__titulo">SIGPPU</span>
+<header class="navbar navbar-dark cabecera px-3 py-2">
+  <span class="navbar-brand fs-6 fw-semibold mb-0">SIGPPU</span>
   @if (sesion.usuario(); as usuario) {
-    <span class="cabecera__usuario">
-      {{ usuario.nombres }} ({{ usuario.rol }})
-      <button type="button" (click)="cerrarSesion()">Cerrar sesion</button>
-    </span>
+    <div class="d-flex align-items-center gap-2 small">
+      <span>{{ usuario.nombres }} ({{ nombreRol[usuario.rol] }})</span>
+      <button type="button" class="btn btn-sm btn-outline-light" (click)="cerrarSesion()">Cerrar sesion</button>
+    </div>
   }
 </header>
 
-<div class="cuerpo">
-  <nav class="barra-lateral">
-    <div class="barra-lateral__encabezado">MENU DE NAVEGACION</div>
-    <ul class="barra-lateral__lista">
+<div class="d-flex flex-grow-1">
+  <nav class="barra-lateral flex-shrink-0">
+    <div class="barra-lateral__encabezado small px-3 py-2">MENU DE NAVEGACION</div>
+    <ul class="nav flex-column">
       @if (sesion.usuario(); as usuario) {
-        <li><a [routerLink]="sesion.rutaDeInicioPorRol(usuario.rol)" routerLinkActive="activo">Inicio</a></li>
+        @for (opcion of menu(); track opcion.texto) {
+          <li class="nav-item">
+            @if (opcion.vista) {
+              <a class="nav-link d-flex justify-content-between align-items-center gap-2" [routerLink]="opcion.ruta"
+                 [queryParams]="{ vista: opcion.vista }" routerLinkActive="active" [routerLinkActiveOptions]="activoExacto">
+                <span>{{ opcion.texto }}</span>
+                @if (contador(opcion.ruta, opcion.vista); as c) {
+                  <span class="badge rounded-pill" [class]="c.accion && c.cantidad > 0 ? 'text-bg-warning' : 'text-bg-light border'"
+                        [attr.aria-label]="c.cantidad + ' expedientes'">{{ c.cantidad }}</span>
+                }
+              </a>
+            } @else {
+              <a class="nav-link" [routerLink]="opcion.ruta" routerLinkActive="active" [routerLinkActiveOptions]="activoRuta">{{ opcion.texto }}</a>
+            }
+          </li>
+        }
       }
     </ul>
   </nav>
 
-  <main class="contenido">
+  <main class="flex-grow-1 p-4 bg-white">
     <router-outlet />
+    <app-visor-docx />
   </main>
 </div>

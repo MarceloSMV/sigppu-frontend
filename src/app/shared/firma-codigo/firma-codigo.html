@@ -1,0 +1,46 @@
+<div class="modal-backdrop fade show"></div>
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="firma-titulo">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" (submit)="$event.preventDefault(); enviar()">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="firma-titulo">{{ titulo() }}</h2>
+        <button type="button" class="btn-close" aria-label="Cancelar" (click)="cancelar.emit()" [disabled]="procesando()"></button>
+      </div>
+      <div class="modal-body">
+        @if (descripcion()) {
+          <p>{{ descripcion() }}</p>
+        }
+        @if (correo(); as destino) {
+          <p class="mb-2">
+            Te enviamos un código de 6 dígitos a <strong>{{ destino }}</strong>. Vence en {{ vigenciaMinutos() }} minutos.
+          </p>
+          <label class="form-label" for="firma-codigo">Código de firma</label>
+          <input #campo id="firma-codigo" class="form-control form-control-lg text-center font-monospace codigo-firma"
+                 inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"
+                 [class.is-invalid]="!!error()" [value]="codigo()" (input)="cambiar($any($event.target).value)" />
+          @if (error()) {
+            <div class="invalid-feedback d-block">{{ error() }}</div>
+          }
+          <button type="button" class="btn btn-link btn-sm px-0 mt-2" (click)="reenviar.emit()" [disabled]="procesando()">
+            ¿No te llegó? Enviar otro código
+          </button>
+        } @else if (error()) {
+          <div class="alert alert-danger py-2 mb-0">{{ error() }}</div>
+        } @else {
+          <p class="mb-0 text-body-secondary">
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Enviando el código a tu correo…
+          </p>
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" (click)="cancelar.emit()" [disabled]="procesando()">Cancelar</button>
+        <button type="submit" class="btn btn-success" [disabled]="codigo().length !== 6 || procesando() || !correo()">
+          @if (procesando()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          }
+          {{ textoFirmar() }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

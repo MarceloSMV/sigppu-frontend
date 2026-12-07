@@ -1,0 +1,93 @@
+<!-- Filtros -->
+<div class="row g-2 align-items-end mb-3">
+  <div class="col-12 col-md-5">
+    <label class="form-label small mb-1" for="lista-busqueda">Buscar por código de estudiante</label>
+    <div class="input-group">
+      <input id="lista-busqueda" class="form-control" type="search" inputmode="numeric" placeholder="Ej. 2223010103"
+             [value]="textoBusqueda()" (input)="textoBusqueda.set($any($event.target).value)" (keydown.enter)="buscar()" />
+      <button type="button" class="btn btn-primary" (click)="buscar()" aria-label="Buscar" title="Buscar">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0" />
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1" for="lista-desde">Enviado desde</label>
+    <input id="lista-desde" class="form-control" type="date" [value]="desde()" (input)="desde.set($any($event.target).value)" />
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1" for="lista-hasta">Hasta</label>
+    <input id="lista-hasta" class="form-control" type="date" [value]="hasta()" (input)="hasta.set($any($event.target).value)" />
+  </div>
+  <div class="col-12 col-md-3">
+    @if (hayFiltros()) {
+      <button type="button" class="btn btn-outline-secondary" (click)="limpiarFiltros()">Limpiar filtros</button>
+    }
+  </div>
+</div>
+
+@if (leyenda().length > 0) {
+  <div class="d-flex flex-wrap gap-3 small mb-2">
+    @for (item of leyenda(); track item.clase) {
+      <span><span class="leyenda" [class]="item.clase"></span> {{ item.texto }}</span>
+    }
+  </div>
+}
+
+<table class="table table-sm table-hover align-middle">
+  <thead class="table-light">
+    <tr>
+      <th>Código</th>
+      <th>Estudiante</th>
+      <th>Fecha de envío</th>
+      <th>Estado</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (expediente of visibles(); track expediente.id) {
+      <tr [class]="claseFila()(expediente)">
+        <td>{{ expediente.estudianteCodigo ?? '—' }}</td>
+        <td>{{ expediente.estudianteNombre ?? '—' }}</td>
+        <td>{{ expediente.fechaPresentacion | date: 'dd/MM/yyyy HH:mm' }}</td>
+        <td>
+          <span class="badge text-bg-secondary">{{ nombreEstado()(expediente) }}</span>
+          @if (requiereAccion()(expediente)) {
+            <span class="badge text-bg-warning ms-1">Requiere acción</span>
+          }
+        </td>
+        <td class="text-end">
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="abrir.emit(expediente)">Abrir</button>
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="5" class="text-body-secondary">
+          {{ hayFiltros() ? 'Ningún expediente coincide con los filtros.' : 'No hay expedientes en esta bandeja.' }}
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+@if (paginado() && rango().total > 0) {
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="small text-body-secondary">Mostrando {{ rango().inicio }}–{{ rango().fin }} de {{ rango().total }}</span>
+    <nav aria-label="Paginación de expedientes">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item" [class.disabled]="pagina() === 1">
+          <button type="button" class="page-link" (click)="irAPagina(pagina() - 1)">Anterior</button>
+        </li>
+        @for (numero of paginas(); track numero) {
+          <li class="page-item" [class.active]="numero === pagina()">
+            <button type="button" class="page-link" (click)="irAPagina(numero)">{{ numero }}</button>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="pagina() === totalPaginas()">
+          <button type="button" class="page-link" (click)="irAPagina(pagina() + 1)">Siguiente</button>
+        </li>
+      </ul>
+    </nav>
+  </div>
+}

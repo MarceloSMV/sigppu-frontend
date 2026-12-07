@@ -1,0 +1,151 @@
+<section>
+  <h1 class="h3">Habilitación de estudiantes</h1>
+  <p class="text-body-secondary">
+    Cuando un estudiante presente su FUTD, búscalo por su código, agrégalo a la lista y habilita su trámite. Recibirá un
+    correo para registrarse en SIGPPU; sin habilitación no puede registrarse.
+  </p>
+
+  @if (mensaje()) {
+    <div class="alert alert-success py-2 d-flex justify-content-between align-items-center">
+      <span>{{ mensaje() }}</span>
+      <button type="button" class="btn-close" aria-label="Cerrar aviso" (click)="mensaje.set(null)"></button>
+    </div>
+  }
+  @if (error()) {
+    <div class="alert alert-danger py-2 d-flex justify-content-between align-items-center">
+      <span>{{ error() }}</span>
+      <button type="button" class="btn-close" aria-label="Cerrar aviso" (click)="error.set(null)"></button>
+    </div>
+  }
+
+  <!-- Busqueda en el padron de la universidad -->
+  <form class="formulario-angosto mb-3" (submit)="$event.preventDefault(); buscar()">
+    <label class="form-label" for="hab-codigo">Código de estudiante</label>
+    <div class="input-group">
+      <input id="hab-codigo" class="form-control" inputmode="numeric" maxlength="20" placeholder="Ej.: 2223010103" autocomplete="off"
+             [value]="codigo()" (input)="codigo.set($any($event.target).value)" />
+      <button type="submit" class="btn btn-primary" [disabled]="!codigo().trim() || buscando()" aria-label="Buscar estudiante">
+        @if (buscando()) {
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        } @else {
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/>
+          </svg>
+        }
+      </button>
+    </div>
+  </form>
+
+  @if (avisoBusqueda()) {
+    <div class="alert alert-warning py-2 formulario-angosto">{{ avisoBusqueda() }}</div>
+  }
+
+  @if (encontrado(); as e) {
+    <div class="card mb-4 formulario-angosto" [class.border-success]="!e.motivoNoHabilitable" [class.border-danger]="!!e.motivoNoHabilitable">
+      <div class="card-body">
+        <h2 class="h5 mb-1">{{ e.nombres }} {{ e.apellidos }}</h2>
+        <p class="text-body-secondary small mb-2">Código {{ e.codigo }} · {{ e.carrera }}</p>
+        <dl class="row small mb-2">
+          <dt class="col-sm-4">Correo institucional</dt>
+          <dd class="col-sm-8">{{ e.correo ?? 'Sin correo registrado' }}</dd>
+          <dt class="col-sm-4">Ciclo</dt>
+          <dd class="col-sm-8">{{ e.ciclo }}</dd>
+          <dt class="col-sm-4">Créditos aprobados</dt>
+          <dd class="col-sm-8">{{ e.creditos }}</dd>
+          <dt class="col-sm-4">Matrícula</dt>
+          <dd class="col-sm-8">{{ e.matriculado ? 'Matriculado' : 'No matriculado' }}</dd>
+          <dt class="col-sm-4">Requisitos (RN-17)</dt>
+          <dd class="col-sm-8">
+            <span class="badge" [class]="e.cumpleRequisitos ? 'text-bg-success' : 'text-bg-danger'">{{ e.cumpleRequisitos ? 'Cumple' : 'No cumple' }}</span>
+          </dd>
+          @if (e.estadoEnSigppu) {
+            <dt class="col-sm-4">En SIGPPU</dt>
+            <dd class="col-sm-8">{{ e.estadoEnSigppu }}</dd>
+          }
+        </dl>
+        @if (e.motivoNoHabilitable) {
+          <div class="alert alert-danger py-1 px-2 small mb-2">No se puede habilitar: {{ e.motivoNoHabilitable }}</div>
+        } @else if (yaEnLista()) {
+          <div class="alert alert-info py-1 px-2 small mb-2">Ya está en la lista.</div>
+        }
+        <button type="button" class="btn btn-success" (click)="agregar()" [disabled]="!!e.motivoNoHabilitable || yaEnLista()">Agregar</button>
+      </div>
+    </div>
+  }
+
+  <!-- Lista de estudiantes por habilitar -->
+  <h2 class="h5">Estudiantes por habilitar ({{ lista().length }})</h2>
+  @if (lista().length === 0) {
+    <p class="text-body-secondary small">Aún no agregaste estudiantes.</p>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-sm table-bordered align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Código</th>
+            <th>Nombres y apellidos</th>
+            <th>Correo institucional</th>
+            <th class="text-end">Ciclo</th>
+            <th class="text-end">Créditos</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of lista(); track e.codigo) {
+            <tr>
+              <td>{{ e.codigo }}</td>
+              <td>{{ e.nombres }} {{ e.apellidos }}</td>
+              <td class="small">{{ e.correo }}</td>
+              <td class="text-end">{{ e.ciclo }}</td>
+              <td class="text-end">{{ e.creditos }}</td>
+              <td class="text-end">
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="quitar(e.codigo)" [attr.aria-label]="'Quitar a ' + e.nombres">Quitar</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="d-flex justify-content-end">
+    <button type="button" class="btn btn-primary" (click)="abrirDialogo()" [disabled]="lista().length === 0">Habilitar proceso</button>
+  </div>
+
+  @if (dialogo()) {
+    <div class="modal-backdrop fade show"></div>
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="hab-dialogo-titulo"
+         (click)="cerrarDialogo()">
+      <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 class="modal-title h5" id="hab-dialogo-titulo">Habilitar proceso</h2>
+            <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrarDialogo()"></button>
+          </div>
+          <div class="modal-body">
+            <p>Vas a habilitar el trámite de prácticas de <strong>{{ lista().length }}</strong> estudiante(s):</p>
+            <ul class="small">
+              @for (e of lista(); track e.codigo) {
+                <li>{{ e.nombres }} {{ e.apellidos }} ({{ e.codigo }})</li>
+              }
+            </ul>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="hab-confirma" [checked]="confirma()" (change)="confirma.set($any($event.target).checked)" />
+              <label class="form-check-label" for="hab-confirma">
+                Confirmo que estos estudiantes presentaron su FUTD a la Secretaría de la Escuela. Cada uno recibirá un correo para registrarse.
+              </label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" (click)="cerrarDialogo()" [disabled]="procesando()">Cancelar</button>
+            <button type="button" class="btn btn-success" (click)="habilitar()" [disabled]="!confirma() || procesando()">
+              @if (procesando()) {
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+              }
+              Habilitar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</section>
