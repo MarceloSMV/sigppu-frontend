@@ -124,6 +124,11 @@
             </div>
             <div class="modal-body">
               <p>Vas a aceptar el expediente de <strong>{{ nombreExpediente(expediente) }}</strong> como completo.</p>
+              <div class="mb-3">
+                <label class="form-label" for="sec-memorandum">Memorándum de derivación (PDF)</label>
+                <input class="form-control" type="file" id="sec-memorandum" accept="application/pdf,.pdf"
+                       (change)="elegirMemorandum($event)" />
+              </div>
               <div class="form-check">
                 <input class="form-check-input" type="checkbox" id="sec-confirma"
                        [checked]="confirmaEnvio()" (change)="confirmaEnvio.set($any($event.target).checked)" />
@@ -134,7 +139,7 @@
             </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-outline-secondary" (click)="cerrarDialogoAceptar()">Cancelar</button>
-              <button type="button" class="btn btn-success" (click)="aceptar()" [disabled]="!confirmaEnvio() || procesando()">
+              <button type="button" class="btn btn-success" (click)="aceptar()" [disabled]="!confirmaEnvio() || !memorandum() || procesando()">
                 Enviar al presidente
               </button>
             </div>

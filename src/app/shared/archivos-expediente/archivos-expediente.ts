@@ -30,6 +30,20 @@ export class ArchivosExpediente {
     );
   }
 
+  verMemorandum(): void {
+    this.error.set(null);
+    const expediente = this.expediente();
+    this.visor.abrir(this.tramite.verMemorandum(expediente.id), expediente.memorandumNombre ?? 'memorandum.pdf', (m) => this.error.set(m));
+  }
+
+  descargarMemorandum(): void {
+    this.error.set(null);
+    const expediente = this.expediente();
+    this.visor.descargarDe(this.tramite.verMemorandum(expediente.id), expediente.memorandumNombre ?? 'memorandum.pdf', (m) =>
+      this.error.set(m),
+    );
+  }
+
   descargarInforme(): void {
     this.error.set(null);
     const expediente = this.expediente();

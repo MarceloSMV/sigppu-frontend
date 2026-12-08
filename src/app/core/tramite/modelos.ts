@@ -58,6 +58,9 @@ export interface ExpedienteDetalle {
   // Cambio #49: Secretaria y presidente siempre; el estudiante solo mientras corrige (sin el id).
   docenteEvaluadorId?: string | null;
   docenteEvaluadorNombre?: string | null;
+  // Cambio #59: memorandum de derivacion; no llega al estudiante.
+  memorandumNombre?: string | null;
+  memorandumTamanoBytes?: number | null;
 }
 
 // Cambio #30: el expediente se identifica por el practicante (nombre y codigo), ya no por la empresa.

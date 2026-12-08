@@ -44,9 +44,9 @@ export abstract class TramitePuerto {
   abstract descargarInformeAnotado(id: string): Observable<Blob>;
 
   abstract recepcionar(id: string): Observable<void>;
-  abstract aceptar(id: string): Observable<void>;
+  abstract aceptar(id: string, memorandum: File): Observable<void>;
   abstract devolverPorIncompleto(id: string, motivo: string): Observable<void>;
-  abstract derivar(id: string, referenciaDocumental: string | null): Observable<void>;
+  abstract verMemorandum(id: string): Observable<Blob>;
 
   abstract cargaDocente(): Observable<CargaDocente[]>;
   abstract asignacionPropuesta(id: string): Observable<AsignacionPropuesta>;

@@ -28,6 +28,18 @@
         </td>
       </tr>
     }
+    @if (expediente().memorandumNombre) {
+      <tr>
+        <td>Memorándum de derivación</td>
+        <td>{{ expediente().memorandumNombre }} <span class="text-body-secondary small">({{ (expediente().memorandumTamanoBytes ?? 0) / 1024 | number: '1.0-0' }} KB)</span></td>
+        <td class="text-end text-nowrap">
+          @if (permitirDescarga()) {
+            <button type="button" class="btn btn-sm btn-success me-1" (click)="descargarMemorandum()">Descargar</button>
+          }
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="verMemorandum()">Ver</button>
+        </td>
+      </tr>
+    }
     @if (expediente().documentos.length === 0 && expediente().entregaInforme === 0) {
       <tr><td class="text-body-secondary">El expediente aun no tiene archivos.</td></tr>
     }

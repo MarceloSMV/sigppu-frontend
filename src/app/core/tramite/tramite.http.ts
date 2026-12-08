@@ -110,16 +110,19 @@ export class TramiteHttp extends TramitePuerto {
     return this.http.post<void>(`/api/expedientes/${id}/recepcion`, null);
   }
 
-  override aceptar(id: string): Observable<void> {
-    return this.http.post<void>(`/api/expedientes/${id}/aceptacion`, null);
+  // Cambio #59: la aceptacion lleva el memorandum de derivacion en PDF.
+  override aceptar(id: string, memorandum: File): Observable<void> {
+    const datos = new FormData();
+    datos.append('memorandum', memorandum, memorandum.name);
+    return this.http.post<void>(`/api/expedientes/${id}/aceptacion`, datos);
   }
 
   override devolverPorIncompleto(id: string, motivo: string): Observable<void> {
     return this.http.post<void>(`/api/expedientes/${id}/recepcion`, { motivo });
   }
 
-  override derivar(id: string, referenciaDocumental: string | null): Observable<void> {
-    return this.http.post<void>(`/api/expedientes/${id}/derivaciones`, { referenciaDocumental });
+  override verMemorandum(id: string): Observable<Blob> {
+    return this.http.get(`/api/expedientes/${id}/memorandum/archivo`, { responseType: 'blob' });
   }
 
   override cargaDocente(): Observable<CargaDocente[]> {

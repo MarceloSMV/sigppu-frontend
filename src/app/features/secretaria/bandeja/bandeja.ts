@@ -76,11 +76,13 @@ export class Bandeja {
   protected readonly historial = signal<HistorialItem[]>([]);
   protected readonly motivoDevolucion = signal('');
 
-  // Recepcion: "Devolver" despliega el campo de observaciones; "Aceptar" abre un dialogo que exige marcar
-  // la casilla de confirmacion antes de habilitar el envio al presidente de la comision.
+  // Recepcion: "Devolver" despliega el campo de observaciones; "Aceptar" abre un dialogo que exige adjuntar el
+  // memorandum de derivacion en PDF (cambio #59) y marcar la casilla de confirmacion antes de habilitar el envio al
+  // presidente de la comision.
   protected readonly devolviendo = signal(false);
   protected readonly dialogoAceptar = signal(false);
   protected readonly confirmaEnvio = signal(false);
+  protected readonly memorandum = signal<File | null>(null);
   protected readonly confirmaRecojo = signal(false);
   protected readonly procesando = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -156,6 +158,7 @@ export class Bandeja {
     this.motivoDevolucion.set('');
     this.dialogoAceptar.set(false);
     this.confirmaEnvio.set(false);
+    this.memorandum.set(null);
     this.confirmaRecojo.set(false);
   }
 
@@ -173,21 +176,28 @@ export class Bandeja {
     this.error.set(null);
     this.devolviendo.set(false);
     this.confirmaEnvio.set(false);
+    this.memorandum.set(null);
     this.dialogoAceptar.set(true);
   }
 
   cerrarDialogoAceptar(): void {
     this.dialogoAceptar.set(false);
     this.confirmaEnvio.set(false);
+    this.memorandum.set(null);
+  }
+
+  elegirMemorandum(evento: Event): void {
+    this.memorandum.set((evento.target as HTMLInputElement).files?.[0] ?? null);
   }
 
   aceptar(): void {
-    if (!this.confirmaEnvio()) {
+    const memorandum = this.memorandum();
+    if (!this.confirmaEnvio() || !memorandum) {
       return;
     }
     this.dialogoAceptar.set(false);
     this.ejecutar(
-      this.tramite.aceptar(this.seleccionado()!.id),
+      this.tramite.aceptar(this.seleccionado()!.id, memorandum),
       'El expediente fue aceptado y enviado al presidente de la comisión.',
     );
   }
