@@ -70,10 +70,10 @@ export abstract class TramitePuerto {
   abstract emitirEvaluacion(
     id: string,
     resultados: ResultadoPuntoPeticion[],
-    informeDocente?: File | null,
-    codigoFirma?: string | null,
+    informeDocente: File,
+    codigoFirma: string,
   ): Observable<void>;
-  // Al aprobar una evaluacion conforme, el presidente la firma con su codigo (cambio #45).
+  // Al aceptar una evaluacion, el presidente firma con su codigo el informe del docente (cambios #45 y #55).
   abstract verificarEvaluacion(id: string, conforme: boolean, motivo: string | null, codigoFirma?: string | null): Observable<void>;
   abstract solicitarCodigoFirma(id: string): Observable<CodigoFirmaEnviado>;
   abstract informeDocente(id: string, evaluacionId: string): Observable<Blob>;

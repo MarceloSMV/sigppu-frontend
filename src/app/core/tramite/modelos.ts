@@ -1,10 +1,11 @@
-export type TipoDocumento = 'CartaPresentacion' | 'ConstanciaTrabajo' | 'ComprobantePago';
+export type TipoDocumento = 'SolicitudSimple' | 'ConstanciaLegalizada' | 'CopiaDni' | 'VoucherPago';
 
 export function nombreDocumento(tipo: TipoDocumento): string {
   const nombres: Record<TipoDocumento, string> = {
-    CartaPresentacion: 'Carta de presentacion',
-    ConstanciaTrabajo: 'Constancia de trabajo',
-    ComprobantePago: 'Comprobante de pago',
+    SolicitudSimple: 'Solicitud simple',
+    ConstanciaLegalizada: 'Fotocopia de la constancia de trabajo legalizada',
+    CopiaDni: 'Fotocopia del DNI',
+    VoucherPago: 'Voucher de pago del tributo 08967 (Banco de la Nación o caja de la UNTELS)',
   };
   return nombres[tipo] ?? tipo;
 }
@@ -167,6 +168,8 @@ export interface PuntoGuia {
   titulo: string;
   orden: number;
   obligatorio: boolean;
+  // Cambio #56: como revisa la IA el punto. 'Caratula' nunca va a la IA (RN-16).
+  revisionIA?: 'Seccion' | 'DocumentoCompleto' | 'Caratula';
 }
 
 export interface ResultadoPuntoPeticion {

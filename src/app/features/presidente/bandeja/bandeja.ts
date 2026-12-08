@@ -66,9 +66,12 @@ export class Bandeja {
   protected readonly historial = signal<HistorialItem[]>([]);
   protected readonly conforme = signal(true);
   protected readonly motivoNoConforme = signal('');
-  // Evaluacion que el presidente verifica. Si es conforme, aprobarla es firmar el informe de aprobacion del docente
-  // en nombre de la comision, con el codigo que le llega al correo (cambio #45; ya no hay docente cofirmante).
+  // Evaluacion que el presidente verifica. Aceptarla es firmar, en nombre de la comision y con el codigo que le llega
+  // al correo, el informe del docente: de aprobacion (cambio #45) o de observaciones (cambio #55).
   protected readonly evaluacionVigente = signal<InformeEvaluacion | null>(null);
+  protected readonly nombreInforme = computed(() =>
+    this.evaluacionVigente()?.resultado === 'Conforme' ? 'informe de aprobación' : 'informe de observaciones',
+  );
   protected readonly firma = signal<{ correo: string | null; vigenciaMinutos: number } | null>(null);
   protected readonly errorFirma = signal<string | null>(null);
   protected readonly firmando = signal(false);
@@ -203,17 +206,15 @@ export class Bandeja {
       return;
     }
 
-    if (this.conforme() && this.evaluacionVigente()?.resultado === 'Conforme') {
+    if (this.conforme()) {
       this.firma.set({ correo: null, vigenciaMinutos: 10 });
       this.solicitarCodigo();
       return;
     }
 
     this.ejecutarYRecargar(
-      this.tramite.verificarEvaluacion(this.seleccionado()!.id, this.conforme(), this.motivoNoConforme() || null),
-      this.conforme()
-        ? 'Confirmaste las observaciones. La Secretaría de la Escuela las notificará al estudiante.'
-        : 'La evaluación fue devuelta al docente.',
+      this.tramite.verificarEvaluacion(this.seleccionado()!.id, false, this.motivoNoConforme()),
+      'La evaluación fue devuelta al docente.',
     );
   }
 
@@ -229,11 +230,17 @@ export class Bandeja {
   firmarAprobacion(codigo: string): void {
     this.firmando.set(true);
     this.errorFirma.set(null);
+    const aprobacion = this.evaluacionVigente()?.resultado === 'Conforme';
     this.tramite.verificarEvaluacion(this.seleccionado()!.id, true, null, codigo).subscribe({
       next: () => {
         this.firmando.set(false);
         this.firma.set(null);
-        this.ejecutarYRecargar(of(undefined), 'Firmaste el informe de aprobación en nombre de la comisión. Pasó a la Secretaría de la Escuela.');
+        this.ejecutarYRecargar(
+          of(undefined),
+          aprobacion
+            ? 'Firmaste el informe de aprobación en nombre de la comisión. Pasó a la Secretaría de la Escuela.'
+            : 'Firmaste el informe de observaciones en nombre de la comisión. La Secretaría de la Escuela notificará al estudiante.',
+        );
       },
       error: (respuesta) => {
         this.firmando.set(false);

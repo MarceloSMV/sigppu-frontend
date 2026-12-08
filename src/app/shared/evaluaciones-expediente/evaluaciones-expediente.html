@@ -28,9 +28,11 @@
         }
 
         @if (evaluacion.informeDocenteNombre) {
-          <div class="alert alert-success py-2 px-2 small d-flex flex-wrap align-items-center gap-2">
+          <!-- Informe del docente: de aprobacion (cambio #45) o de observaciones (cambio #55). -->
+          <div class="alert py-2 px-2 small d-flex flex-wrap align-items-center gap-2"
+               [class]="evaluacion.resultado === 'Conforme' ? 'alert-success' : 'alert-warning'">
             <span class="me-auto">
-              <strong>Informe de aprobación del docente:</strong> {{ evaluacion.informeDocenteNombre }}
+              <strong>Informe de {{ evaluacion.resultado === 'Conforme' ? 'aprobación' : 'observaciones' }} del docente:</strong> {{ evaluacion.informeDocenteNombre }}
               <span class="text-body-secondary">(firmado por {{ evaluacion.docente }} el {{ evaluacion.fechaEmision | date: 'dd/MM/yyyy HH:mm' }})</span>
             </span>
             <button type="button" class="btn btn-sm btn-outline-success" (click)="verInformeDocente(evaluacion)">Ver</button>

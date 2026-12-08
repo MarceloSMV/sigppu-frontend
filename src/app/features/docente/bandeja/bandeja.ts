@@ -89,9 +89,10 @@ export class Bandeja {
   protected readonly todosElegidos = computed(() => this.filas().length > 0 && this.cantidadElegidos() === this.filas().length);
   protected readonly faltantes = signal<ReadonlySet<string>>(new Set());
 
-  // Con todos los puntos correctos el docente adjunta su informe de aprobacion (PDF o Word) y lo firma con el codigo
-  // que le llega al correo (cambio #45). Con algun observado, la evaluacion se emite como antes, sin archivo.
+  // El docente siempre adjunta su informe (PDF o Word) y lo firma con el codigo que le llega al correo: de aprobacion
+  // con todos los puntos correctos (cambio #45) o de observaciones si alguno esta observado (cambio #55).
   protected readonly todosCorrectos = computed(() => this.todosElegidos() && this.filas().every((f) => f.resultado === 'Correcto'));
+  protected readonly nombreInforme = computed(() => (this.todosCorrectos() ? 'informe de aprobación' : 'informe de observaciones'));
   protected readonly informeAprobacion = signal<File | null>(null);
   protected readonly errorInformeAprobacion = signal<string | null>(null);
   protected readonly firma = signal<{ correo: string | null; vigenciaMinutos: number } | null>(null);
@@ -393,7 +394,8 @@ export class Bandeja {
     }
 
     this.sugiriendoTodos.set(true);
-    from(this.filas().map((fila) => fila.punto.id))
+    // La caratula no va a la IA (RN-16, cambio #56).
+    from(this.filas().filter((fila) => fila.punto.revisionIA !== 'Caratula').map((fila) => fila.punto.id))
       .pipe(
         concatMap((puntoId) => {
           this.actualizarFila(puntoId, { sugiriendo: true, avisoIA: null });
@@ -447,7 +449,7 @@ export class Bandeja {
     this.errorInformeAprobacion.set(null);
     if (archivo && !/\.(pdf|docx)$/i.test(archivo.name)) {
       this.informeAprobacion.set(null);
-      this.errorInformeAprobacion.set('El informe de aprobación debe estar en PDF o en Word .docx.');
+      this.errorInformeAprobacion.set(`Tu ${this.nombreInforme()} debe estar en PDF o en Word .docx.`);
       return;
     }
     this.informeAprobacion.set(archivo);
@@ -465,17 +467,8 @@ export class Bandeja {
       return;
     }
 
-    if (!this.todosCorrectos()) {
-      this.error.set(null);
-      this.tramite.emitirEvaluacion(this.seleccionado()!.id, this.resultadosPeticion()).subscribe({
-        next: () => this.alEmitir('El informe de evaluación con observaciones fue emitido al presidente de la comisión.'),
-        error: (respuesta) => this.error.set(this.extraerError(respuesta)),
-      });
-      return;
-    }
-
     if (!this.informeAprobacion()) {
-      this.errorInformeAprobacion.set('Adjunta tu informe de aprobación (PDF o Word) para firmarlo y enviarlo.');
+      this.errorInformeAprobacion.set(`Adjunta tu ${this.nombreInforme()} (PDF o Word) para firmarlo y enviarlo.`);
       return;
     }
 
@@ -495,11 +488,11 @@ export class Bandeja {
   firmarYEnviar(codigo: string): void {
     this.firmando.set(true);
     this.errorFirma.set(null);
-    this.tramite.emitirEvaluacion(this.seleccionado()!.id, this.resultadosPeticion(), this.informeAprobacion(), codigo).subscribe({
+    this.tramite.emitirEvaluacion(this.seleccionado()!.id, this.resultadosPeticion(), this.informeAprobacion()!, codigo).subscribe({
       next: () => {
         this.firmando.set(false);
         this.firma.set(null);
-        this.alEmitir('Firmaste tu informe de aprobación y se envió al presidente de la comisión.');
+        this.alEmitir(`Firmaste tu ${this.nombreInforme()} y se envió al presidente de la comisión.`);
       },
       error: (respuesta) => {
         this.firmando.set(false);

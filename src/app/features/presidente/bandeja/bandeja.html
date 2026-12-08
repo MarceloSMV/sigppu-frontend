@@ -54,10 +54,11 @@
                 <label class="form-label" for="pre-motivo">Motivo de la no conformidad (regresa al docente)</label>
                 <textarea id="pre-motivo" class="form-control" rows="3" (input)="motivoNoConforme.set($any($event.target).value)"></textarea>
               </div>
-            } @else if (aprobacion) {
+            } @else {
               <p class="small text-body-secondary formulario-angosto">
-                Al aprobar firmas, en nombre de la comisión, el informe de aprobación que firmó el docente evaluador (RN-14).
-                Te llegará un código de 6 dígitos al correo para confirmar tu firma.
+                Al {{ aprobacion ? 'aprobar' : 'confirmar las observaciones' }} firmas, en nombre de la comisión, el
+                {{ nombreInforme() }} que firmó el docente evaluador. Te llegará un código de 6 dígitos al correo para
+                confirmar tu firma.
               </p>
             }
 
@@ -67,7 +68,7 @@
               } @else if (aprobacion) {
                 <button type="button" class="btn btn-success" (click)="verificarEvaluacion()">Firmar en nombre de la comisión</button>
               } @else {
-                <button type="button" class="btn btn-primary" (click)="verificarEvaluacion()">Confirmar observaciones</button>
+                <button type="button" class="btn btn-primary" (click)="verificarEvaluacion()">Firmar y confirmar observaciones</button>
               }
             </div>
           }
@@ -162,8 +163,8 @@
 }
 
 @if (firma(); as f) {
-  <app-firma-codigo titulo="Firmar el informe de aprobación" textoFirmar="Firmar"
-                    descripcion="Con este código firmas, en nombre de la comisión, el informe de aprobación del docente evaluador."
+  <app-firma-codigo [titulo]="'Firmar el ' + nombreInforme()" textoFirmar="Firmar"
+                    [descripcion]="'Con este código firmas, en nombre de la comisión, el ' + nombreInforme() + ' del docente evaluador.'"
                     [correo]="f.correo" [vigenciaMinutos]="f.vigenciaMinutos" [procesando]="firmando()" [error]="errorFirma()"
                     (firmar)="firmarAprobacion($event)" (cancelar)="cancelarFirma()" (reenviar)="solicitarCodigo()" />
 }

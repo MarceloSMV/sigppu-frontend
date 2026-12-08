@@ -150,14 +150,20 @@
                         <button type="button" class="btn" [class]="fila.resultado === 'Observado' ? 'btn-warning' : 'btn-outline-warning'"
                                 (click)="cambiarResultado(fila, 'Observado')">Observado</button>
                       </div>
-                      <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" (click)="sugerir(fila)"
-                              [disabled]="fila.sugiriendo || sugiriendoTodos()" title="Sugerir con IA">
-                        @if (fila.sugiriendo) {
-                          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                        } @else {
-                          IA
-                        }
-                      </button>
+                      @if (fila.punto.revisionIA === 'Caratula') {
+                        <!-- Cambio #56: la caratula tiene datos personales y no va a la IA (RN-16). -->
+                        <span class="small text-body-secondary text-nowrap" title="La carátula tiene datos personales: no se envía a la IA (RN-16)">Sin IA</span>
+                      } @else {
+                        <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" (click)="sugerir(fila)"
+                                [disabled]="fila.sugiriendo || sugiriendoTodos()"
+                                [title]="fila.punto.revisionIA === 'DocumentoCompleto' ? 'Sugerir con IA (lee el informe completo, sin la carátula)' : 'Sugerir con IA'">
+                          @if (fila.sugiriendo) {
+                            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                          } @else {
+                            IA
+                          }
+                        </button>
+                      }
                     </div>
 
                     @if (fila.resultado === 'Observado') {
@@ -184,14 +190,21 @@
                 </div>
               }
 
-              @if (todosCorrectos()) {
-                <!-- Todos los puntos correctos: el docente adjunta su informe de aprobacion y lo firma (cambio #45). -->
-                <div class="card border-success mt-3">
+              @if (todosElegidos()) {
+                <!-- El docente siempre adjunta y firma su informe: de aprobacion (cambio #45) o de observaciones (cambio #55). -->
+                <div class="card mt-3" [class]="todosCorrectos() ? 'border-success' : 'border-warning'">
                   <div class="card-body py-2">
-                    <label class="form-label fw-semibold mb-1" for="doc-informe-aprobacion">Tu informe de aprobación</label>
+                    <label class="form-label fw-semibold mb-1" for="doc-informe-aprobacion">
+                      Tu {{ nombreInforme() }}
+                    </label>
                     <p class="small text-body-secondary mb-2">
-                      Todos los puntos están correctos. Adjunta tu informe de aprobación (PDF o Word). Al enviarlo lo firmas con
-                      un código que te llegará al correo; después lo firma el presidente en nombre de la comisión.
+                      @if (todosCorrectos()) {
+                        Todos los puntos están correctos.
+                      } @else {
+                        Hay puntos observados.
+                      }
+                      Adjunta tu {{ nombreInforme() }} (PDF o Word). Al enviarlo lo firmas con un código que te llegará al
+                      correo; después lo firma el presidente en nombre de la comisión.
                     </p>
                     <input id="doc-informe-aprobacion" class="form-control form-control-sm" type="file"
                            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -222,17 +235,11 @@
                 <button type="button" class="btn btn-outline-primary" (click)="guardarProgreso()" [disabled]="guardando() || !cambiosSinGuardar()">
                   Guardar progreso
                 </button>
-                @if (todosCorrectos()) {
-                  <button type="button" class="btn btn-success" (click)="emitirEvaluacion()" [disabled]="!informeAprobacion()"
-                          [title]="informeAprobacion() ? '' : 'Adjunta tu informe de aprobación'">
-                    Firmar y enviar al presidente
-                  </button>
-                } @else {
-                  <button type="button" class="btn btn-primary" (click)="emitirEvaluacion()" [disabled]="!todosElegidos()"
-                          [title]="todosElegidos() ? '' : 'Elige Correcto u Observado en todos los puntos'">
-                    Emitir informe de evaluación
-                  </button>
-                }
+                <button type="button" class="btn" [class]="todosCorrectos() ? 'btn-success' : 'btn-primary'" (click)="emitirEvaluacion()"
+                        [disabled]="!todosElegidos() || !informeAprobacion()"
+                        [title]="!todosElegidos() ? 'Elige Correcto u Observado en todos los puntos' : informeAprobacion() ? '' : 'Adjunta tu ' + nombreInforme()">
+                  Firmar y enviar al presidente
+                </button>
               </div>
             } @else {
               <div class="alert alert-info py-2">
@@ -294,8 +301,8 @@
 }
 
 @if (firma(); as f) {
-  <app-firma-codigo titulo="Firmar tu informe de aprobación" textoFirmar="Firmar y enviar"
-                    descripcion="Con este código firmas tu informe de aprobación y lo envías al presidente de la comisión."
+  <app-firma-codigo [titulo]="'Firmar tu ' + nombreInforme()" textoFirmar="Firmar y enviar"
+                    [descripcion]="'Con este código firmas tu ' + nombreInforme() + ' y lo envías al presidente de la comisión.'"
                     [correo]="f.correo" [vigenciaMinutos]="f.vigenciaMinutos" [procesando]="firmando()" [error]="errorFirma()"
                     (firmar)="firmarYEnviar($event)" (cancelar)="cancelarFirma()" (reenviar)="solicitarCodigo()" />
 }

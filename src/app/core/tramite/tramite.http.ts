@@ -193,17 +193,13 @@ export class TramiteHttp extends TramitePuerto {
   override emitirEvaluacion(
     id: string,
     resultados: ResultadoPuntoPeticion[],
-    informeDocente?: File | null,
-    codigoFirma?: string | null,
+    informeDocente: File,
+    codigoFirma: string,
   ): Observable<void> {
-    if (!informeDocente) {
-      return this.http.post<void>(`/api/expedientes/${id}/evaluaciones`, { resultados });
-    }
-
     const formulario = new FormData();
     formulario.append('resultados', JSON.stringify({ resultados }));
     formulario.append('archivo', informeDocente);
-    formulario.append('codigoFirma', codigoFirma ?? '');
+    formulario.append('codigoFirma', codigoFirma);
     return this.http.post<void>(`/api/expedientes/${id}/evaluaciones`, formulario);
   }
 
