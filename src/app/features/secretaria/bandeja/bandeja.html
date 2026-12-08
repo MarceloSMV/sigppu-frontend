@@ -1,4 +1,4 @@
-<section class="bandeja">
+<section class="bandeja" [class.bandeja--ancha]="esReportes() && !seleccionado()">
   @if (mensaje()) {
     <div class="alert alert-success py-2 d-flex justify-content-between align-items-center">
       <span>{{ mensaje() }}</span>
@@ -34,10 +34,6 @@
                 Ya se notificó la devolución al estudiante. Se espera su versión corregida, que vuelve directo al mismo docente.
               </div>
             } @else {
-            <div class="mb-3 formulario-angosto">
-              <label class="form-label" for="sec-plazo">Plazo de subsanación en días hábiles (opcional, se usa el parámetro configurado por defecto)</label>
-              <input id="sec-plazo" class="form-control" type="number" min="1" (input)="plazoDiasHabiles.set($any($event.target).valueAsNumber || null)" />
-            </div>
             <div class="d-flex gap-2 mb-3">
               <button type="button" class="btn btn-primary" (click)="registrarDevolucion()">Notificar devolución al estudiante</button>
             </div>
@@ -49,8 +45,17 @@
               La comisión aprobó el informe: el informe de aprobación está firmado por el docente evaluador y el presidente.
               Cuando la escuela te entregue la constancia firmada, avisa al estudiante para que venga a recogerla.
             </div>
+            <!-- Cambio #51: el aviso de recojo exige confirmar que la constancia firmada ya esta en la Secretaria. -->
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" id="sec-confirma-recojo"
+                     [checked]="confirmaRecojo()" (change)="confirmaRecojo.set($any($event.target).checked)" />
+              <label class="form-check-label" for="sec-confirma-recojo">
+                Confirmo que la constancia firmada ya está en la Secretaría de la Escuela. Al notificar, el estudiante recibirá
+                el aviso para recogerla y el expediente quedará concluido.
+              </label>
+            </div>
             <div class="d-flex gap-2 mb-3">
-              <button type="button" class="btn btn-success" (click)="notificarRecojoConstancia()" [disabled]="procesando()">
+              <button type="button" class="btn btn-success" (click)="notificarRecojoConstancia()" [disabled]="!confirmaRecojo() || procesando()">
                 Notificar recojo de constancia
               </button>
             </div>
@@ -138,27 +143,12 @@
       </div>
     }
   } @else {
-    <h1 class="h3">{{ titulo() }}</h1>
-    <p class="text-body-secondary">{{ descripcion() }}</p>
-
     @if (esReportes()) {
-      <table class="table table-sm table-bordered w-auto">
-        <thead class="table-light">
-          <tr>
-            <th>Estado</th>
-            <th class="text-end">Cantidad</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (reporte of reportes(); track reporte.estado) {
-            <tr>
-              <td>{{ reporte.estado }}</td>
-              <td class="text-end">{{ reporte.cantidad }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      <!-- Cambio #48: centro de monitoreo con graficos (reemplaza la tabla de conteos por estado). -->
+      <app-panel-monitoreo />
     } @else if (vistaActual(); as v) {
+      <h1 class="h3">{{ titulo() }}</h1>
+      <p class="text-body-secondary">{{ descripcion() }}</p>
       <app-lista-expedientes [expedientes]="enVista()" [antiguosPrimero]="!!v.antiguosPrimero" [paginado]="!!v.todos"
                              [leyenda]="leyenda()" [claseFila]="claseFila()" [requiereAccion]="requiereAccion"
                              [nombreEstado]="nombreEstado" (abrir)="seleccionar($event)" />

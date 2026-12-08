@@ -11,6 +11,7 @@ import {
   Prerrevision,
   PuntoGuia,
   RequisitosTramite,
+  PanelMonitoreo,
   Reporte,
   ResultadoPuntoPeticion,
   SugerenciaPunto,
@@ -61,6 +62,7 @@ export abstract class TramitePuerto {
   abstract cambiarEstadoArea(codigo: string, activa: boolean): Observable<AreaCatalogo>;
   abstract crearAreaYClasificar(id: string, nombre: string, descripcion: string): Observable<ClasificacionInforme>;
   abstract asignar(id: string, docenteId: string): Observable<void>;
+  abstract reasignar(id: string, docenteId: string, motivo: string): Observable<void>;
 
   abstract puntosGuia(): Observable<PuntoGuia[]>;
   abstract sugerirEvaluacionPunto(id: string, puntoEstructuraId: string): Observable<SugerenciaPunto>;
@@ -77,9 +79,10 @@ export abstract class TramitePuerto {
   abstract informeDocente(id: string, evaluacionId: string): Observable<Blob>;
 
   abstract notificarRecojoConstancia(id: string): Observable<void>;
-  abstract registrarDevolucion(id: string, plazoDiasHabiles: number | null): Observable<void>;
+  abstract registrarDevolucion(id: string): Observable<void>;
   abstract presentarVersionCorregida(id: string, archivo: File, docenteAlternativoId: string | null): Observable<void>;
 
   abstract historial(id: string): Observable<HistorialItem[]>;
   abstract reportes(): Observable<Reporte[]>;
+  abstract panelMonitoreo(): Observable<PanelMonitoreo>;
 }

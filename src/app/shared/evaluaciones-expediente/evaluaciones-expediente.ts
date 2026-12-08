@@ -31,7 +31,8 @@ export class EvaluacionesExpediente {
   );
   protected readonly puntosVisibles = computed(() => {
     const evaluacion = this.elegida();
-    if (!evaluacion) {
+    // Sin observados se muestra solo "Todos los puntos están correctos" (la casilla no aparece).
+    if (!evaluacion || !evaluacion.puntos.some((p) => p.resultado === 'Observado')) {
       return [];
     }
     return this.mostrarCorrectos() ? evaluacion.puntos : evaluacion.puntos.filter((p) => p.resultado === 'Observado');

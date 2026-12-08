@@ -54,6 +54,9 @@ export interface ExpedienteDetalle {
   estudianteNombre: string | null;
   // Observado y la Secretaria aun no notifico la devolucion al estudiante (cambio #39).
   devolucionPorNotificar: boolean;
+  // Cambio #49: Secretaria y presidente siempre; el estudiante solo mientras corrige (sin el id).
+  docenteEvaluadorId?: string | null;
+  docenteEvaluadorNombre?: string | null;
 }
 
 // Cambio #30: el expediente se identifica por el practicante (nombre y codigo), ya no por la empresa.
@@ -182,6 +185,24 @@ export interface SugerenciaPunto {
 export interface Reporte {
   estado: string;
   cantidad: number;
+}
+
+// Panel de monitoreo de la Secretaria de la Escuela (cambio #48): cifras calculadas en el servidor.
+export interface PanelMonitoreo {
+  generadoEn: string;
+  indicadores: {
+    total: number;
+    enBorrador: number;
+    accionSecretaria: number;
+    enComision: number;
+    enSubsanacion: number;
+    concluidos: number;
+  };
+  porEstado: { estado: EstadoExpediente; cantidad: number }[];
+  pendientesSecretaria: { accion: string; cantidad: number }[];
+  presentacionesPorMes: { anio: number; mes: number; cantidad: number }[];
+  cargaDocentes: { docente: string; enEvaluacion: number; evaluados: number }[];
+  tiempos: { aprobados: number; promedioDiasHastaAprobacion: number | null; aprobadosSinObservaciones: number };
 }
 
 export interface HistorialItem {

@@ -253,35 +253,57 @@ export class Bandeja {
     });
   }
 
-  presentarVersionCorregida(evento: Event): void {
+  // Evita una segunda carga mientras se sube la version corregida (cambio #47).
+  protected readonly subiendoCorregida = signal(false);
+
+  // Cambio #51: elegir el archivo solo lo deja listo; se envia con la confirmacion y el boton.
+  protected readonly archivoCorregida = signal<File | null>(null);
+  protected readonly confirmaCorregida = signal(false);
+  protected readonly confirmaEnvio = signal(false);
+
+  elegirVersionCorregida(evento: Event): void {
     const entrada = evento.target as HTMLInputElement;
-    const archivo = entrada.files?.[0];
-    if (!archivo || !this.expediente()) {
+    const archivo = entrada.files?.[0] ?? null;
+    this.error.set(null);
+    if (archivo && !this.archivoAceptable(entrada, archivo, '.docx', 'El informe corregido debe estar en formato Word .docx.')) {
+      this.archivoCorregida.set(null);
       return;
     }
+    this.archivoCorregida.set(archivo);
+  }
 
-    if (!this.archivoAceptable(entrada, archivo, '.docx', 'El informe corregido debe estar en formato Word .docx.')) {
+  enviarVersionCorregida(): void {
+    const archivo = this.archivoCorregida();
+    if (!archivo || !this.expediente() || !this.confirmaCorregida() || this.subiendoCorregida()) {
       return;
     }
 
     this.error.set(null);
+    this.subiendoCorregida.set(true);
     this.tramite.presentarVersionCorregida(this.expediente()!.id, archivo, null).subscribe({
       next: () => {
-        entrada.value = '';
+        this.subiendoCorregida.set(false);
+        this.archivoCorregida.set(null);
+        this.confirmaCorregida.set(false);
+        this.mensaje.set('Tu versión corregida fue enviada al docente evaluador.');
         this.cargar();
       },
-      error: (respuesta) => this.error.set(this.extraerError(respuesta)),
+      error: (respuesta) => {
+        this.subiendoCorregida.set(false);
+        this.error.set(this.extraerError(respuesta));
+      },
     });
   }
 
   enviar(): void {
-    if (!this.expediente()) {
+    if (!this.expediente() || !this.confirmaEnvio()) {
       return;
     }
 
     this.error.set(null);
     this.tramite.enviar(this.expediente()!.id).subscribe({
       next: () => {
+        this.confirmaEnvio.set(false);
         this.mensaje.set('El expediente fue enviado a la Secretaría de la Escuela.');
         this.cargar();
       },

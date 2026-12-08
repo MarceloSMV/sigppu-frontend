@@ -1,0 +1,182 @@
+<div class="monitoreo">
+  <header class="monitoreo__cabecera">
+    <div>
+      <h1 class="h3 mb-1">Centro de monitoreo</h1>
+      <p class="text-body-secondary mb-0">Situación del trámite de prácticas preprofesionales en tiempo real.</p>
+    </div>
+    <div class="text-end">
+      <button type="button" class="btn btn-outline-primary btn-sm" (click)="actualizar()" [disabled]="cargando()">
+        @if (cargando()) {
+          <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+        }
+        Actualizar
+      </button>
+      @if (panel(); as p) {
+        <div class="small text-body-secondary mt-1">
+          <span class="monitoreo__en-vivo" aria-hidden="true"></span>
+          Actualizado a las {{ p.generadoEn | date: 'HH:mm:ss' }} · cada {{ segundosActualizacion }} s
+        </div>
+      }
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="alert alert-warning py-2">{{ error() }}</div>
+  }
+
+  @if (panel(); as p) {
+    <!-- 1. Indicadores -->
+    <section class="monitoreo__indicadores" aria-label="Indicadores principales">
+      <div class="indicador">
+        <div class="indicador__etiqueta">Expedientes</div>
+        <div class="indicador__valor">{{ p.indicadores.total }}</div>
+        <div class="indicador__pie">{{ p.indicadores.enBorrador }} en borrador o devueltos</div>
+      </div>
+      <div class="indicador indicador--accion">
+        <div class="indicador__etiqueta">Acción de la Secretaría</div>
+        <div class="indicador__valor">{{ p.indicadores.accionSecretaria }}</div>
+        <div class="indicador__pie">por recepcionar o notificar</div>
+      </div>
+      <div class="indicador">
+        <div class="indicador__etiqueta">En la comisión</div>
+        <div class="indicador__valor">{{ p.indicadores.enComision }}</div>
+        <div class="indicador__pie">derivados, asignados o en verificación</div>
+      </div>
+      <div class="indicador">
+        <div class="indicador__etiqueta">En subsanación</div>
+        <div class="indicador__valor">{{ p.indicadores.enSubsanacion }}</div>
+        <div class="indicador__pie">el estudiante corrige su informe</div>
+      </div>
+      <div class="indicador indicador--exito">
+        <div class="indicador__etiqueta">Concluidos</div>
+        <div class="indicador__valor">{{ p.indicadores.concluidos }}</div>
+        <div class="indicador__pie">constancia notificada</div>
+      </div>
+    </section>
+
+    <div class="monitoreo__rejilla">
+      <!-- 2. Embudo del tramite -->
+      <section class="tarjeta tarjeta--ancha">
+        <h2 class="tarjeta__titulo">Expedientes por estado</h2>
+        <p class="tarjeta__ayuda">En el orden del trámite: muestra dónde se acumulan los expedientes.</p>
+        <ul class="barras" aria-label="Cantidad de expedientes por estado">
+          @for (fila of embudo(); track fila.nombre) {
+            <li class="barras__fila" [attr.title]="fila.nombre + ': ' + fila.cantidad">
+              <span class="barras__etiqueta">{{ fila.nombre }}</span>
+              <span class="barras__pista">
+                <span class="barras__barra" [style.width.%]="fila.ancho"></span>
+              </span>
+              <span class="barras__valor">{{ fila.cantidad }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- 3. Distribucion -->
+      <section class="tarjeta">
+        <h2 class="tarjeta__titulo">Distribución</h2>
+        <p class="tarjeta__ayuda">Quién tiene cada expediente ahora.</p>
+        <div class="dona">
+          <svg viewBox="0 0 140 140" class="dona__grafico" role="img"
+               [attr.aria-label]="'Distribución de ' + p.indicadores.total + ' expedientes'">
+            <circle cx="70" cy="70" [attr.r]="radioDona" fill="none" stroke="#eef1f6" stroke-width="18" />
+            @for (s of dona(); track s.nombre) {
+              @if (s.cantidad > 0) {
+                <circle cx="70" cy="70" [attr.r]="radioDona" fill="none" [attr.stroke]="s.color" stroke-width="18"
+                        [attr.stroke-dasharray]="s.dash" [attr.stroke-dashoffset]="s.offset" transform="rotate(-90 70 70)">
+                  <title>{{ s.nombre }}: {{ s.cantidad }} ({{ s.porcentaje }} %)</title>
+                </circle>
+              }
+            }
+            <text x="70" y="68" text-anchor="middle" class="dona__total">{{ p.indicadores.total }}</text>
+            <text x="70" y="86" text-anchor="middle" class="dona__texto">expedientes</text>
+          </svg>
+          <ul class="leyenda-dona">
+            @for (s of dona(); track s.nombre) {
+              <li>
+                <span class="leyenda-dona__muestra" [style.background]="s.color"></span>
+                <span class="leyenda-dona__nombre">{{ s.nombre }}</span>
+                <strong>{{ s.cantidad }}</strong>
+                <span class="text-body-secondary leyenda-dona__porcentaje">{{ s.porcentaje }} %</span>
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+
+      <!-- 4. Pendientes de la Secretaria -->
+      <section class="tarjeta">
+        <h2 class="tarjeta__titulo">Pendientes de la Secretaría</h2>
+        <p class="tarjeta__ayuda">Pulsa una fila para ir a la bandeja correspondiente.</p>
+        <ul class="list-group list-group-flush">
+          @for (pendiente of pendientes(); track pendiente.accion) {
+            <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+               [routerLink]="rutaSecretaria" [queryParams]="{ vista: pendiente.vista }">
+              {{ pendiente.accion }}
+              <span class="badge rounded-pill" [class]="pendiente.cantidad > 0 ? 'text-bg-warning' : 'text-bg-light'">
+                {{ pendiente.cantidad }}
+              </span>
+            </a>
+          }
+        </ul>
+      </section>
+
+      <!-- 5. Presentaciones por mes -->
+      <section class="tarjeta">
+        <h2 class="tarjeta__titulo">Presentaciones por mes</h2>
+        <p class="tarjeta__ayuda">Expedientes enviados a la Secretaría en los últimos 6 meses.</p>
+        <div class="columnas" role="list" aria-label="Presentaciones por mes">
+          @for (mes of meses(); track mes.etiqueta) {
+            <div class="columnas__item" role="listitem" [attr.title]="mes.etiqueta + ': ' + mes.cantidad">
+              <span class="columnas__valor">{{ mes.cantidad }}</span>
+              <span class="columnas__pista"><span class="columnas__barra" [style.height.%]="mes.alto"></span></span>
+              <span class="columnas__etiqueta">{{ mes.etiqueta }}</span>
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- 6. Carga de los docentes -->
+      <section class="tarjeta">
+        <h2 class="tarjeta__titulo">Carga de los docentes evaluadores</h2>
+        <p class="tarjeta__ayuda">Informes en evaluación ahora · aprobados en total.</p>
+        @if (docentes().length === 0) {
+          <p class="text-body-secondary mb-0">No hay docentes en la comisión vigente.</p>
+        } @else {
+          <ul class="barras barras--docentes">
+            @for (d of docentes(); track d.docente) {
+              <li class="barras__fila" [attr.title]="d.docente + ': ' + d.enEvaluacion + ' en evaluación, ' + d.evaluados + ' aprobados'">
+                <span class="barras__etiqueta">{{ d.docente }}</span>
+                <span class="barras__pista"><span class="barras__barra" [style.width.%]="d.ancho"></span></span>
+                <span class="barras__valor">{{ d.enEvaluacion }}</span>
+                <span class="barras__extra">{{ d.evaluados }} ✓</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <!-- 7. Tiempos -->
+      <section class="tarjeta">
+        <h2 class="tarjeta__titulo">Resultados</h2>
+        <p class="tarjeta__ayuda">De los informes aprobados por la comisión.</p>
+        <div class="resultados">
+          <div>
+            <div class="resultados__valor">{{ p.tiempos.aprobados }}</div>
+            <div class="resultados__etiqueta">informes aprobados</div>
+          </div>
+          <div>
+            <div class="resultados__valor">{{ p.tiempos.promedioDiasHastaAprobacion ?? '—' }}</div>
+            <div class="resultados__etiqueta">días promedio desde la presentación hasta la aprobación</div>
+          </div>
+          <div>
+            <div class="resultados__valor">{{ porcentajeSinObservaciones() === null ? '—' : porcentajeSinObservaciones() + ' %' }}</div>
+            <div class="resultados__etiqueta">aprobados sin observaciones</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  } @else if (!error()) {
+    <p class="text-body-secondary">Cargando el panel…</p>
+  }
+</div>

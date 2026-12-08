@@ -25,6 +25,11 @@
 .bandeja {
   max-width: 900px;
   margin: 24px auto;
+
+  // Centro de monitoreo de la Secretaria (cambio #48): mas ancho para los graficos.
+  &--ancha {
+    max-width: 1200px;
+  }
 }
 
 // Formularios dentro de las bandejas: no ocupan todo el ancho.

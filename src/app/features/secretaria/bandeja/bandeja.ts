@@ -8,9 +8,10 @@ import { map } from 'rxjs';
 import { SesionService } from '../../../core/auth/sesion.service';
 import { ContadoresMenu } from '../../../core/layout/contadores-menu';
 import { TramitePuerto } from '../../../core/tramite/tramite.puerto';
-import { EstadoExpediente, ExpedienteDetalle, ExpedienteResumen, HistorialItem, Reporte, nombreExpediente } from '../../../core/tramite/modelos';
+import { EstadoExpediente, ExpedienteDetalle, ExpedienteResumen, HistorialItem, nombreExpediente } from '../../../core/tramite/modelos';
 import { ListaExpedientes, nombreEstadoCorto } from '../../../shared/lista-expedientes/lista-expedientes';
 import { LeyendaColor, contarPorVista } from '../../../shared/lista-expedientes/vista-bandeja';
+import { PanelMonitoreoComponente } from '../monitoreo/panel-monitoreo';
 import { RUTA_SECRETARIA, VISTAS_SECRETARIA, requiereAccionSecretaria } from '../secretaria.vistas';
 
 type Situacion = 'pendiente' | 'enComision' | 'revisado';
@@ -45,7 +46,7 @@ const VISTA_REPORTES = 'reportes';
 
 // Bandeja de la Secretaria de la Escuela: el menu lateral elige la vista (estados que le tocan, cambio #39).
 @Component({
-  imports: [CommonModule, ArchivosExpediente, ListaExpedientes, EvaluacionesExpediente],
+  imports: [CommonModule, ArchivosExpediente, ListaExpedientes, EvaluacionesExpediente, PanelMonitoreoComponente],
   selector: 'app-bandeja',
   templateUrl: './bandeja.html',
 })
@@ -63,25 +64,24 @@ export class Bandeja {
   );
   protected readonly esReportes = computed(() => this.vista() === VISTA_REPORTES);
   protected readonly vistaActual = computed(() => VISTAS_SECRETARIA.find((v) => v.clave === this.vista()) ?? null);
-  protected readonly titulo = computed(() => this.vistaActual()?.titulo ?? 'Reportes por estado');
-  protected readonly descripcion = computed(() => this.vistaActual()?.descripcion ?? 'Cantidad de expedientes en cada estado.');
+  protected readonly titulo = computed(() => this.vistaActual()?.titulo ?? 'Centro de monitoreo');
+  protected readonly descripcion = computed(() => this.vistaActual()?.descripcion ?? 'Situación del trámite en tiempo real.');
 
   protected readonly expedientes = signal<ExpedienteResumen[]>([]);
   protected readonly enVista = computed(() => {
     const vista = this.vistaActual();
     return vista ? this.expedientes().filter(vista.incluye) : [];
   });
-  protected readonly reportes = signal<Reporte[]>([]);
   protected readonly seleccionado = signal<ExpedienteDetalle | null>(null);
   protected readonly historial = signal<HistorialItem[]>([]);
   protected readonly motivoDevolucion = signal('');
-  protected readonly plazoDiasHabiles = signal<number | null>(null);
 
   // Recepcion: "Devolver" despliega el campo de observaciones; "Aceptar" abre un dialogo que exige marcar
   // la casilla de confirmacion antes de habilitar el envio al presidente de la comision.
   protected readonly devolviendo = signal(false);
   protected readonly dialogoAceptar = signal(false);
   protected readonly confirmaEnvio = signal(false);
+  protected readonly confirmaRecojo = signal(false);
   protected readonly procesando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly mensaje = signal<string | null>(null);
@@ -128,15 +128,17 @@ export class Bandeja {
       this.expedientes.set(lista);
       this.contadores.establecer(contarPorVista(RUTA_SECRETARIA, VISTAS_SECRETARIA, lista));
     });
-    this.tramite.reportes().subscribe((reportes) => this.reportes.set(reportes));
   }
 
   seleccionar(resumen: ExpedienteResumen): void {
+    this.abrirPorId(resumen.id);
+  }
+
+  abrirPorId(id: string): void {
     this.error.set(null);
     this.mensaje.set(null);
     this.reiniciarRecepcion();
-    this.plazoDiasHabiles.set(null);
-    this.tramite.consultarUno(resumen.id).subscribe((detalle) => {
+    this.tramite.consultarUno(id).subscribe((detalle) => {
       this.seleccionado.set(detalle);
       this.tramite.historial(detalle.id).subscribe((items) => this.historial.set(items));
     });
@@ -154,6 +156,7 @@ export class Bandeja {
     this.motivoDevolucion.set('');
     this.dialogoAceptar.set(false);
     this.confirmaEnvio.set(false);
+    this.confirmaRecojo.set(false);
   }
 
   iniciarDevolucion(): void {
@@ -203,12 +206,16 @@ export class Bandeja {
 
   registrarDevolucion(): void {
     this.ejecutar(
-      this.tramite.registrarDevolucion(this.seleccionado()!.id, this.plazoDiasHabiles()),
+      this.tramite.registrarDevolucion(this.seleccionado()!.id),
       'Se notificó la devolución con observaciones al estudiante.',
     );
   }
 
   notificarRecojoConstancia(): void {
+    if (!this.confirmaRecojo()) {
+      return;
+    }
+    this.confirmaRecojo.set(false);
     this.ejecutar(
       this.tramite.notificarRecojoConstancia(this.seleccionado()!.id),
       'Se avisó al estudiante que recoja su constancia. El expediente quedó concluido.',

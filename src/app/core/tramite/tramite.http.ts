@@ -14,6 +14,7 @@ import {
   Prerrevision,
   PuntoGuia,
   RequisitosTramite,
+  PanelMonitoreo,
   Reporte,
   ResultadoPuntoPeticion,
   SugerenciaPunto,
@@ -177,6 +178,10 @@ export class TramiteHttp extends TramitePuerto {
     return this.http.post<void>(`/api/expedientes/${id}/asignaciones`, { docenteId });
   }
 
+  override reasignar(id: string, docenteId: string, motivo: string): Observable<void> {
+    return this.http.post<void>(`/api/expedientes/${id}/reasignacion`, { docenteId, motivo });
+  }
+
   override puntosGuia(): Observable<PuntoGuia[]> {
     return this.http.get<PuntoGuia[]>('/api/guia/puntos');
   }
@@ -222,8 +227,8 @@ export class TramiteHttp extends TramitePuerto {
     return this.http.post<void>(`/api/expedientes/${id}/constancia/aviso-recojo`, {});
   }
 
-  override registrarDevolucion(id: string, plazoDiasHabiles: number | null): Observable<void> {
-    return this.http.post<void>(`/api/expedientes/${id}/devoluciones`, { plazoDiasHabiles });
+  override registrarDevolucion(id: string): Observable<void> {
+    return this.http.post<void>(`/api/expedientes/${id}/devoluciones`, {});
   }
 
   override presentarVersionCorregida(id: string, archivo: File, docenteAlternativoId: string | null): Observable<void> {
@@ -239,5 +244,9 @@ export class TramiteHttp extends TramitePuerto {
 
   override reportes(): Observable<Reporte[]> {
     return this.http.get<Reporte[]>('/api/reportes');
+  }
+
+  override panelMonitoreo(): Observable<PanelMonitoreo> {
+    return this.http.get<PanelMonitoreo>('/api/reportes/panel');
   }
 }

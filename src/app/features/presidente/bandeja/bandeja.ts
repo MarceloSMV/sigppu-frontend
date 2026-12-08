@@ -11,6 +11,7 @@ import { SesionService } from '../../../core/auth/sesion.service';
 import { ContadoresMenu } from '../../../core/layout/contadores-menu';
 import { TramitePuerto } from '../../../core/tramite/tramite.puerto';
 import {
+  CargaDocente,
   EstadoExpediente,
   ExpedienteDetalle,
   ExpedienteResumen,
@@ -95,6 +96,10 @@ export class Bandeja {
 
   @HostListener('document:keydown.escape')
   alPresionarEscape(): void {
+    if (this.dialogoReasignar()) {
+      this.cerrarReasignar();
+      return;
+    }
     if (this.firma()) {
       if (!this.firmando()) {
         this.cancelarFirma();
@@ -135,6 +140,57 @@ export class Bandeja {
     this.seleccionado.set(null);
     this.historial.set([]);
     this.error.set(null);
+  }
+
+  // Cambio #49: reasignar el docente evaluador (solo en Asignado). Docentes de la comision sin el actual, de menor a
+  // mayor carga.
+  protected readonly dialogoReasignar = signal(false);
+  protected readonly docentesReasignar = signal<CargaDocente[]>([]);
+  protected readonly docenteReasignar = signal('');
+  protected readonly motivoReasignar = signal('');
+  protected readonly confirmaReasignar = signal(false);
+  protected readonly reasignando = signal(false);
+  protected readonly errorReasignar = signal<string | null>(null);
+
+  abrirReasignar(): void {
+    const actual = this.seleccionado()?.docenteEvaluadorId;
+    this.docenteReasignar.set('');
+    this.motivoReasignar.set('');
+    this.confirmaReasignar.set(false);
+    this.errorReasignar.set(null);
+    this.docentesReasignar.set([]);
+    this.dialogoReasignar.set(true);
+    this.tramite.cargaDocente().subscribe((carga) =>
+      this.docentesReasignar.set(
+        carga.filter((d) => d.docenteId !== actual).sort((a, b) => a.expedientesActivos - b.expedientesActivos),
+      ),
+    );
+  }
+
+  cerrarReasignar(): void {
+    if (!this.reasignando()) {
+      this.dialogoReasignar.set(false);
+    }
+  }
+
+  reasignar(): void {
+    const docente = this.docentesReasignar().find((d) => d.docenteId === this.docenteReasignar());
+    if (!docente || !this.motivoReasignar().trim() || !this.confirmaReasignar()) {
+      return;
+    }
+    this.reasignando.set(true);
+    this.errorReasignar.set(null);
+    this.tramite.reasignar(this.seleccionado()!.id, docente.docenteId, this.motivoReasignar().trim()).subscribe({
+      next: () => {
+        this.reasignando.set(false);
+        this.dialogoReasignar.set(false);
+        this.ejecutarYRecargar(of(undefined), `El expediente fue reasignado a ${docente.nombre ?? 'otro docente'}.`);
+      },
+      error: (respuesta) => {
+        this.reasignando.set(false);
+        this.errorReasignar.set(this.extraerError(respuesta));
+      },
+    });
   }
 
   alAsignar(nombreDocente: string): void {
