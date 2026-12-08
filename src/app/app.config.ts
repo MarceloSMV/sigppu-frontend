@@ -10,6 +10,8 @@ import { AuthHttp } from './core/auth/auth.http';
 import { jwtInterceptor } from './core/auth/jwt.interceptor';
 import { TramitePuerto } from './core/tramite/tramite.puerto';
 import { TramiteHttp } from './core/tramite/tramite.http';
+import { OrientacionPuerto } from './core/orientacion/orientacion.puerto';
+import { OrientacionHttp } from './core/orientacion/orientacion.http';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -19,5 +21,6 @@ export const appConfig: ApplicationConfig = {
     { provide: AuthPuerto, useClass: AuthHttp },
     { provide: TramitePuerto, useClass: TramiteHttp },
     { provide: HabilitacionPuerto, useClass: HabilitacionHttp },
+    { provide: OrientacionPuerto, useClass: OrientacionHttp },
   ],
 };

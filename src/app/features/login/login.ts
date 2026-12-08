@@ -2,9 +2,10 @@ import { Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SesionService } from '../../core/auth/sesion.service';
+import { AsistenteRequisitos } from '../../shared/asistente-requisitos/asistente-requisitos';
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AsistenteRequisitos],
   selector: 'app-login',
   templateUrl: './login.html',
 })

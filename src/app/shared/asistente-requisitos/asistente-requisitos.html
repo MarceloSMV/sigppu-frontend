@@ -1,0 +1,44 @@
+@if (abierto()) {
+  <section class="asistente card shadow" aria-label="Asistente de requisitos">
+    <header class="asistente__cabecera">
+      <div>
+        <div class="fw-semibold">Asistente de requisitos</div>
+        <div class="small opacity-75">Constancia de prácticas preprofesionales</div>
+      </div>
+      <button type="button" class="btn-close btn-close-white" aria-label="Cerrar asistente" (click)="alternar()"></button>
+    </header>
+
+    <div class="asistente__conversacion" #conversacion>
+      @for (m of mensajes(); track $index) {
+        <div class="asistente__mensaje" [class.asistente__mensaje--propio]="m.autor === 'estudiante'">{{ m.texto }}</div>
+      }
+      @if (pensando()) {
+        <div class="asistente__mensaje text-muted fst-italic">Pensando...</div>
+      }
+    </div>
+
+    @if (frecuentes().length > 0) {
+      <div class="asistente__frecuentes">
+        @for (f of frecuentes(); track f.pregunta) {
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="elegir(f)">{{ f.pregunta }}</button>
+        }
+      </div>
+    }
+
+    <form class="asistente__entrada" (ngSubmit)="enviar()">
+      <input class="form-control form-control-sm" name="pregunta" [(ngModel)]="pregunta" [maxlength]="maximoCaracteres"
+             placeholder="Escribe tu pregunta..." autocomplete="off" aria-label="Tu pregunta" />
+      <button type="submit" class="btn btn-sm btn-primary" [disabled]="pensando() || !pregunta.trim()">Enviar</button>
+    </form>
+  </section>
+}
+
+<button type="button" class="asistente__boton btn btn-primary shadow" (click)="alternar()"
+        [attr.aria-label]="abierto() ? 'Cerrar asistente de requisitos' : 'Abrir asistente de requisitos'">
+  @if (!abierto()) {
+    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>¿Requisitos?</span>
+  } @else {
+    <span>Cerrar</span>
+  }
+</button>
