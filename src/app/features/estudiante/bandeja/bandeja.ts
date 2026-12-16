@@ -61,7 +61,7 @@ export class Bandeja {
   protected readonly reglasPendientes = computed(() => this.prerrevision()?.reglas.filter((r) => r.evaluable && !r.cumple) ?? []);
   protected readonly reglasNoEvaluables = computed(() => this.prerrevision()?.reglas.filter((r) => !r.evaluable) ?? []);
 
-  // D-29: el envio se habilita solo con documentos completos, informe cargado y formato aprobado.
+  // El envio exige documentos completos, informe cargado y prerrevision hecha; con formato observado, ademas la confirmacion.
   protected readonly pendientesParaEnviar = computed(() => {
     const pendientes: string[] = [];
     const faltantes = this.documentosFaltantes();
@@ -72,8 +72,6 @@ export class Bandeja {
       pendientes.push('Cargar el informe (.docx).');
     } else if (!this.prerrevision()) {
       pendientes.push('Realizar la prerrevision del informe.');
-    } else if (!this.prerrevision()!.formatoAprobado) {
-      pendientes.push(`Levantar ${this.reglasPendientes().length} punto(s) de formato y repetir la prerrevision.`);
     }
     return pendientes;
   });
@@ -136,6 +134,7 @@ export class Bandeja {
     this.tramite.prerrevisar(this.expediente()!.id).subscribe({
       next: (resultado) => {
         this.prerrevision.set(resultado);
+        this.confirmaFormato.set(false);
         this.prerrevisando.set(false);
       },
       error: (respuesta) => {
@@ -247,6 +246,7 @@ export class Bandeja {
     this.tramite.adjuntarVersion(this.expediente()!.id, archivo).subscribe({
       next: () => {
         entrada.value = '';
+        this.confirmaFormato.set(false);
         this.cargar();
       },
       error: (respuesta) => this.error.set(this.extraerError(respuesta)),
@@ -260,6 +260,10 @@ export class Bandeja {
   protected readonly archivoCorregida = signal<File | null>(null);
   protected readonly confirmaCorregida = signal(false);
   protected readonly confirmaEnvio = signal(false);
+  protected readonly confirmaFormato = signal(false);
+  protected readonly faltaConfirmarFormato = computed(
+    () => this.prerrevision()?.formatoAprobado === false && !this.confirmaFormato(),
+  );
 
   elegirVersionCorregida(evento: Event): void {
     const entrada = evento.target as HTMLInputElement;
@@ -296,14 +300,15 @@ export class Bandeja {
   }
 
   enviar(): void {
-    if (!this.expediente() || !this.confirmaEnvio()) {
+    if (!this.expediente() || !this.confirmaEnvio() || this.faltaConfirmarFormato()) {
       return;
     }
 
     this.error.set(null);
-    this.tramite.enviar(this.expediente()!.id).subscribe({
+    this.tramite.enviar(this.expediente()!.id, this.confirmaFormato()).subscribe({
       next: () => {
         this.confirmaEnvio.set(false);
+        this.confirmaFormato.set(false);
         this.mensaje.set('El expediente fue enviado a la Secretaría de la Escuela.');
         this.cargar();
       },

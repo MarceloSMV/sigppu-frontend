@@ -32,7 +32,7 @@ export abstract class TramitePuerto {
   abstract adjuntarDocumento(id: string, tipo: TipoDocumento, archivo: File): Observable<void>;
   abstract retirarDocumento(id: string, documentoId: string): Observable<void>;
   abstract adjuntarVersion(id: string, archivo: File): Observable<void>;
-  abstract enviar(id: string): Observable<void>;
+  abstract enviar(id: string, confirmaFormato: boolean): Observable<void>;
   abstract verDocumento(id: string, documentoId: string): Observable<Blob>;
   abstract verInforme(id: string): Observable<Blob>;
   abstract evaluaciones(id: string): Observable<InformeEvaluacion[]>;

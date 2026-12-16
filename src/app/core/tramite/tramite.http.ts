@@ -65,8 +65,8 @@ export class TramiteHttp extends TramitePuerto {
     return this.http.post<void>(`/api/expedientes/${id}/versiones`, cuerpo);
   }
 
-  override enviar(id: string): Observable<void> {
-    return this.http.post<void>(`/api/expedientes/${id}/envio`, {});
+  override enviar(id: string, confirmaFormato: boolean): Observable<void> {
+    return this.http.post<void>(`/api/expedientes/${id}/envio`, { confirmaFormato });
   }
 
   override verDocumento(id: string, documentoId: string): Observable<Blob> {
